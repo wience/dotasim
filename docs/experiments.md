@@ -447,3 +447,40 @@ correction above was itself wrong: the explicit penalty was removed, but this fa
 rule-ended game, and sp_v7 through st1_v1 all trained against it. Fix: the terminal reward comes from the fort line
 only; the fallback still labels the log's W-D-L. st1_v2 re-launches stage 1 from bc_v3 with nothing else changed;
 the kl_coef and timing-feature ladder applies only if st1_v2 also decays.
+
+## 2026-10-29 st1_v2: the first run that did not collapse
+
+Same command as st1_v1 (stage 1 vs passive, 8 servers, from bc_v3, 60 iterations, GPU learner), the only change
+the collector fix from 0b4ad12: the terminal reward comes from the fort line only. Started 22:11 on 2026-10-28,
+about 1.6 h (95 s per iteration; the log's `wall_s` excludes game time, do not sum it).
+
+Training last hits per wave: 3.75 at iteration 1, 7.0 by 5, 10.5 at 25, then 7.4 to 10.75 with no visible slope
+through 60 (8-game samples swing that much on noise alone; Radiant waves about 9.0, Dire about 7.9). Entropy stayed
+at 0.47 to 0.59 and kl_anchor climbed to 0.13 to 0.16 inside each 20-iteration anchor block, so the policy kept
+moving. Games ending by the mode's rules fell from 6 of 8 at iteration 1 to 0 of 8 from iteration 58: the agent
+stopped dying once dying only cost farm and hp shaping, which is the removed death penalty working as intended.
+
+Evaluations (12 games, median last hits / level, draw rate):
+
+| iteration | vs passive | vs unfair |
+|---|---|---|
+| 10 | 8.0 / 4, 0.58 | 7.0 / 3.5, 0.50 |
+| 20 | 6.5 / 4, 0.50 | 10.0 / 4.5, 0.92 |
+| 30 | 9.5 / 5, 0.92 | 9.0 / 4, 0.83 |
+| 40 | 9.0 / 5, 1.00 | 9.0 / 4.5, 0.83 |
+| 50 | 9.0 / 5, 1.00 | 11.0 / 5, 1.00 |
+| 60 | 9.0 / 5, 1.00 | 9.5 / 5, 1.00 |
+
+The hider mode is gone: the per-game minimum vs passive rose from 2 at iteration 10 to 6 at 60 (games: 6, 7, 7, 8,
+8, 9, 9, 9, 11, 12, 13, 20). Per side at 60: vs passive Radiant 8.5, Dire 9; vs unfair Radiant 15 (7, 15, 17, 18,
+15, 10), Dire 7.5. Denies are 0.0 in every evaluation: `units[15]` (killable) is enemy-only, so the model has no
+low-hp signal on its own creeps; the parked timing features (dps on every unit, projectiles in flight) cover both.
+Twice the clone (9 vs 4), half of Valve unfair (20 to 26), a quarter of a human (30 to 38). The stage-1 gate of 20
+per side is not met.
+
+The pre-registered ladder (kl_coef, then timing features) was conditioned on decay toward the clone, which did not
+happen, and the kl_anchor numbers say the anchor is not pinning the policy, so kl_coef is a weakly motivated rung
+now. Next: continue st1_v2 unchanged for 120 more iterations (`--init runs/st1_v2/policy.pt` restores the weights
+only: Adam state and the anchor start fresh at those weights). Stopping rule, written before launch: if the
+iteration-120 evaluation vs passive is still in the 9 band, the flat stretch is real and the timing features go in
+(bc_v4 with cache v4, gated per side against bc_v3's 4.5 / 3.5, then st1_v3 against st1_v2).
