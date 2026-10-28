@@ -100,6 +100,8 @@ def main():
         n = len(snap["iterations"])
         print(time.strftime("%H:%M:%S"), "pushed" if r.returncode == 0 else f"push failed: {r.stderr.strip()[:160]}",
               f"iterations={n}", f"last={snap['iterations'][-1].get('iteration') if n else None}", flush=True)
+        if (run / "DONE").exists():   # a driver script marks a finished run; the last push above carried its final state
+            break
         time.sleep(a.every)
 
 
