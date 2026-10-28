@@ -452,7 +452,7 @@ the kl_coef and timing-feature ladder applies only if st1_v2 also decays.
 
 Same command as st1_v1 (stage 1 vs passive, 8 servers, from bc_v3, 60 iterations, GPU learner), the only change
 the collector fix from 0b4ad12: the terminal reward comes from the fort line only. Started 22:11 on 2026-10-28,
-about 1.6 h (95 s per iteration; the log's `wall_s` excludes game time, do not sum it).
+2.1 h (`wall_s` 7590 in the final summary; the per-iteration log's `wall_s` excludes game time, do not sum it).
 
 Training last hits per wave: 3.75 at iteration 1, 7.0 by 5, 10.5 at 25, then 7.4 to 10.75 with no visible slope
 through 60 (8-game samples swing that much on noise alone; Radiant waves about 9.0, Dire about 7.9). Entropy stayed
