@@ -10,8 +10,8 @@ from dotasim.env.worldstate import Hero, WorldState
 from dotasim.model.heroes import ACTIVE_IDS
 
 K = 48
-UNIT_DIM = 16
-HERO_DIM = 24
+UNIT_DIM = 19   # 16: incoming dps from units attacking this one, 17: attack projectiles in flight at it, 18: it attacks me
+HERO_DIM = 25   # 24: own attack readiness (v4, last-hit timing)
 N_TYPES = 7   # none, move, attack, cast x4
 KINDS = ("hero", "creep", "tower", "other")
 POS_SCALE, MAP_SCALE = 1500.0, 8000.0
@@ -33,6 +33,12 @@ class Features:
     type_mask: np.ndarray     # [N_TYPES] bool
 
 
+def _attack_rate(u) -> float:
+    """Attacks per second: the proto fills attacks_per_second for creeps and towers but 0 for heroes, whose
+    attack_speed is the multiplier over a 1.7 s base attack time (Shadow Fiend's)."""
+    return u.attacks_per_second if u.attacks_per_second > 0 else u.attack_speed / 1.7
+
+
 def _facing(deg: float) -> tuple[float, float]:
     r = math.radians(deg)
     return math.cos(r), math.sin(r)
@@ -50,6 +56,10 @@ def featurize(ws: WorldState, team: int) -> Features:
         return Features(units, mask, handles, hero, type_mask)
 
     sg = canon_sign(team)
+    dps: dict[int, float] = {}   # a last hit is timing: how fast is each creep's hp falling, and what is about to land
+    for u in ws.units:
+        if u.alive and u.attack_target_handle:
+            dps[u.attack_target_handle] = dps.get(u.attack_target_handle, 0.0) + u.attack_damage * _attack_rate(u)
     ordered = sorted(ws.units, key=lambda u: (u is not me, (u.x - me.x) ** 2 + (u.y - me.y) ** 2))[:K]
     for i, u in enumerate(ordered):
         dx, dy = sg * (u.x - me.x) / POS_SCALE, sg * (u.y - me.y) / POS_SCALE
@@ -65,6 +75,9 @@ def featurize(ws: WorldState, team: int) -> Features:
         units[i, 13] = u.attack_damage / 200.0
         units[i, 14] = float(u.alive)
         units[i, 15] = float(u.alive and u.team != team and 0 < u.hp <= me.attack_damage)
+        units[i, 16] = min(dps.get(u.handle, 0.0), 300.0) / 100.0
+        units[i, 17] = min(u.incoming_attacks, 3) / 3.0
+        units[i, 18] = float(u.attack_target_handle == me.handle and u is not me)
         mask[i] = True
         handles[i] = u.handle
 
@@ -79,5 +92,6 @@ def featurize(ws: WorldState, team: int) -> Features:
         if a is not None:
             hero[12 + 3 * j: 15 + 3 * j] = [a[1] / 4.0, min(a[2], 20.0) / 20.0, float(a[3])]
             type_mask[3 + j] = bool(a[3]) and me.alive
+    hero[24] = min(max((ws.game_time - me.last_attack_time) * _attack_rate(me), 0.0), 1.0) if me.last_attack_time > 0 else 1.0
     type_mask[1] = type_mask[2] = me.alive
     return Features(units, mask, handles, hero, type_mask)

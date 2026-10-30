@@ -28,6 +28,11 @@ class Unit:
     attack_range: int
     action_type: int
     attack_target: str
+    attack_target_handle: int = 0     # whom this unit is attacking: summed per target it gives the incoming dps
+    attacks_per_second: float = 0.0   # creeps and towers; 0 for heroes, whose rate is attack_speed / base attack time
+    attack_speed: float = 0.0
+    last_attack_time: float = 0.0     # dota_time of the last attack; readiness = (now - last) * attacks_per_second
+    incoming_attacks: int = 0         # attack projectiles in flight toward this unit (damage about to land)
 
 
 @dataclass(slots=True)
@@ -35,7 +40,6 @@ class Hero(Unit):
     player_id: int = -1
     kills: int = 0
     deaths: int = 0
-    attack_target_handle: int = 0
     is_using_ability: bool = False
     active_ability_id: int = -1
     abilities: tuple = ()      # (ability_id, level, cooldown_remaining, is_fully_castable) per ability
@@ -79,7 +83,11 @@ def _unit(u, cls=Unit, **extra):
         x=u.location.x, y=u.location.y, facing=u.facing, hp=u.health, hp_max=u.health_max,
         mana=u.mana, mana_max=u.mana_max, level=u.level, alive=u.is_alive,
         attack_damage=u.attack_damage, attack_range=u.attack_range,
-        action_type=u.action_type, attack_target=u.attack_target_name, **extra,
+        action_type=u.action_type, attack_target=u.attack_target_name,
+        attack_target_handle=u.attack_target_handle if u.attack_target_handle != 0xFFFFFFFF else 0,
+        attacks_per_second=u.attacks_per_second, attack_speed=u.attack_speed,
+        last_attack_time=u.last_attack_time,
+        incoming_attacks=sum(1 for p in u.incoming_tracking_projectiles if p.is_attack), **extra,
     )
 
 
@@ -95,7 +103,7 @@ def parse(buf: bytes) -> WorldState:
             p = players.get(u.player_id)
             by_handle = {a.handle: a.ability_id for a in u.abilities}
             hero = _unit(u, Hero, player_id=u.player_id, kills=p.kills if p else 0, deaths=p.deaths if p else 0,
-                         attack_target_handle=u.attack_target_handle, is_using_ability=u.is_using_ability,
+                         is_using_ability=u.is_using_ability,
                          active_ability_id=by_handle.get(u.active_ability_handle, -1),
                          abilities=tuple((a.ability_id, a.level, a.cooldown_remaining, a.is_fully_castable) for a in u.abilities),
                          item_ids=tuple(a.ability_id for a in u.items))

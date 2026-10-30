@@ -353,6 +353,7 @@ def main(argv=None):
     p.add_argument("--eval-games", type=int, default=6)
     p.add_argument("--epochs", type=int, default=2)
     p.add_argument("--lr", type=float, default=1e-4)
+    p.add_argument("--kl-coef", type=float, default=0.02, help="pull toward the anchor (0.02); lower it if training plateaus at the clone's level")
     p.add_argument("--device", default="cpu", help="learner device: cpu, or cuda for a ROCm/CUDA GPU (rollouts stay on CPU)")
     p.add_argument("--learner-python", default=None, help="interpreter for a separate learner process, e.g. ~/dotasim-rocm-venv/bin/python")
     p.add_argument("--p-pool", type=float, default=0.2, help="share of waves vs a past checkpoint")
@@ -361,7 +362,7 @@ def main(argv=None):
     p.add_argument("--overlap", action="store_true", help="GPU update runs while the next wave plays (needs --learner-python)")
     a = p.parse_args(argv)
     cfg = SelfPlayConfig(init=Path(a.init), out=Path(a.out), instances=a.instances, iterations=a.iterations, cap_s=a.cap,
-                         eval_every=a.eval_every, eval_games=a.eval_games, ppo=PPOConfig(lr=a.lr, epochs=a.epochs), device=a.device,
+                         eval_every=a.eval_every, eval_games=a.eval_games, ppo=PPOConfig(lr=a.lr, epochs=a.epochs, kl_coef=a.kl_coef), device=a.device,
                          learner_python=(str(Path(a.learner_python).expanduser()) if a.learner_python else None),
                          p_pool=a.p_pool, p_valve=a.p_valve, difficulty=a.difficulty, overlap=a.overlap)
     print(json.dumps(asyncio.run(train_selfplay(cfg)), indent=1))
