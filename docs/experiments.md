@@ -488,7 +488,7 @@ iteration-120 evaluation vs passive is still in the 9 band, the flat stretch is 
 ## 2026-10-30 overnight: st1_v2b (control), st1_v3 (optimizer), bc_v4 + st1_v4 (timing features)
 
 `scripts/overnight_1029.sh`, one fleet at a time, each stage 60 iterations from the same settings as st1_v2 unless
-stated, about 2.1 h per stage. The machine restarted around 09:30 (WSL uptime 0 at 14:12), which killed st1_v4 at
+stated, about 2.1 h per stage. WSL was shut down around 09:30 (Windows did not reboot; its uptime dates from 10-27), which killed st1_v4 at
 iteration 51; it was already at 0.
 
 st1_v2b: st1_v2's weights continued unchanged. Evaluations vs passive 10.5, 11.5, 10.0, 0.0, 9.5, 11.0; vs unfair
