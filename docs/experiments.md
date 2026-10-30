@@ -484,3 +484,43 @@ now. Next: continue st1_v2 unchanged for 120 more iterations (`--init runs/st1_v
 only: Adam state and the anchor start fresh at those weights). Stopping rule, written before launch: if the
 iteration-120 evaluation vs passive is still in the 9 band, the flat stretch is real and the timing features go in
 (bc_v4 with cache v4, gated per side against bc_v3's 4.5 / 3.5, then st1_v3 against st1_v2).
+
+## 2026-10-30 overnight: st1_v2b (control), st1_v3 (optimizer), bc_v4 + st1_v4 (timing features)
+
+`scripts/overnight_1029.sh`, one fleet at a time, each stage 60 iterations from the same settings as st1_v2 unless
+stated, about 2.1 h per stage. The machine restarted around 09:30 (WSL uptime 0 at 14:12), which killed st1_v4 at
+iteration 51; it was already at 0.
+
+st1_v2b: st1_v2's weights continued unchanged. Evaluations vs passive 10.5, 11.5, 10.0, 0.0, 9.5, 11.0; vs unfair
+11.5, 10.0, 9.5, 0.0, 10.5, 11.5. Final per side vs passive Radiant 9 to 18 (median 12), Dire 5 to 14 (median 10);
+the Valve bot in the same games: 20. So 60 more iterations moved 9 to 11, and the run went through a dip and
+recovered: iterations 35 to 47 at 0 to 3 last hits, with entropy rising 0.53 to 0.99 from iteration 34 while the
+per-update approx_kl stayed at 0.005 to 0.007 (no single large step; the policy got more random over five updates,
+farmed less, and came back by iteration 50 to 10.5). The anchor refresh at 40 landed on the collapsed policy and the
+run recovered anyway, so with the death penalty gone the hider is no longer an attractor, but the dip shows the
+optimisation is not stable either.
+
+st1_v3: same weights, lr 3e-4 and 4 epochs. approx_kl 0.0145 and clipfrac 0.14 per update (st1_v2: 0.0036 /
+0.04), no dip. Evaluations vs passive 10.5, 10.5, 11.0, 10.0, 11.0, 10.0; vs unfair 9.0, 9.5, 8.0, 8.0, 11.0, 13.0.
+Same band as the control, more deaths (8 to 10 per 12 games vs 3), level 4 instead of 5. Six times the optimisation
+per wave did not raise the ceiling: the plateau at 10 to 11 is not an under-training problem. The default optimizer
+stays.
+
+bc_v4: the clone retrained on cache v4 (timing features: incoming dps per unit, attack projectiles in flight, who
+targets me, own attack readiness). Type accuracy 78% (bc_v3: 73%, majority 63%), 18 min. Gate vs passive, 12
+games: Radiant 5, 6, 7, 9, 10, 10 (median 8.0, bc_v3 3.5), Dire 3, 4, 4, 6, 6, 8 (median 5.0, bc_v3 4.5). The best
+clone so far, on both sides.
+
+st1_v4: stage 1 from bc_v4, st1_v2's settings. Iterations 1 and 2 at 5.4 and 5.3 last hits (return +0.4, +0.57),
+iteration 3 at 1.5, iteration 4 at 0.0 and never back: entropy fell 0.52 to 0.35, kl_anchor only 0.05 to 0.12,
+every evaluation 0 / level 1. Not the st1_v2b pattern (entropy up) and not a large step: a confident drift into
+not laning in the first three updates. The value head is untrained at iteration 1 (BC trains no value; loss_v 0.057
+at iteration 1, 0.007 by 4), so the first updates' advantages are noise around a random baseline; st1_v2 started
+the same way and happened to survive. The features are not exonerated or convicted by this run: st1_v4 collapsed
+before the features could matter. The v4 code is in the working tree, uncommitted; bc_v4 and all v3-dim
+checkpoints (st1_v2, st1_v2b, st1_v3) are mutually incompatible with each other's featurizer.
+
+Where it stands: best policy st1_v2b at 11 last hits vs the passive bot's 20 (55%), level 5, 3 deaths in 12 games,
+0 denies. Next: a value warm-up (policy frozen for the first K iterations so the critic fits before the actor
+moves), then stage 1 from bc_v4 again (st1_v5). If st1_v5 farms past st1_v2's 9 at iteration 30, the warm-up is
+kept and the features are in; if it collapses again, the collapse is in the features and v4 is reverted.
