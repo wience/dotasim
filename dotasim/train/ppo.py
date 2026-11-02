@@ -24,6 +24,7 @@ class PPOConfig:
     max_grad: float = 1.0
     gamma: float = 0.9995
     lam: float = 0.95
+    value_warmup: int = 0   # first K updates train the value head only (trunk and policy heads frozen): BC leaves the critic random, and st1_v4 drifted into hiding on its first three updates
 
 
 def joint_log_prob(lp: dict[str, torch.Tensor], a: dict[str, torch.Tensor]) -> torch.Tensor:
@@ -81,6 +82,8 @@ def ppo_update(net: Policy, anchor: Policy, windows: list[Window], cfg: PPOConfi
     mean, std = all_adv.mean(), all_adv.std().clamp(min=1e-6)
     stats = {"loss_pi": 0.0, "loss_v": 0.0, "entropy": 0.0, "kl_anchor": 0.0, "clipfrac": 0.0, "approx_kl": 0.0}
     n_batches = 0
+    warm = version is not None and version < cfg.value_warmup
+    value_params = set(id(p) for p in net.value_head.parameters())
     for epoch in range(cfg.epochs):
         order = list(range(len(windows)))
         random.shuffle(order)
@@ -97,8 +100,14 @@ def ppo_update(net: Policy, anchor: Policy, windows: list[Window], cfg: PPOConfi
             entropy = ent[valid].mean()
             kl_a = kl[valid].mean()
             loss = loss_pi + cfg.vf_coef * loss_v - cfg.ent_coef * entropy + cfg.kl_coef * kl_a
+            if warm:
+                loss = cfg.vf_coef * loss_v
             opt.zero_grad()
             loss.backward()
+            if warm:   # the value head shares the trunk; grad=None makes Adam skip everything but the head
+                for p in net.parameters():
+                    if id(p) not in value_params:
+                        p.grad = None
             torch.nn.utils.clip_grad_norm_(net.parameters(), cfg.max_grad)
             opt.step()
             with torch.no_grad():
@@ -110,5 +119,5 @@ def ppo_update(net: Policy, anchor: Policy, windows: list[Window], cfg: PPOConfi
     for k in stats:
         stats[k] /= max(n_batches, 1)
     stats.update({"batches": n_batches, "windows": len(windows), "steps": int(sum(int(w.valid.sum()) for w in windows)),
-                  "wall_s": round(time.time() - t0, 1)})
+                  "wall_s": round(time.time() - t0, 1), "value_warmup": warm})
     return stats

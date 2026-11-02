@@ -11,7 +11,7 @@ from dotasim.train.ppo import PPOConfig, evaluate_windows, ppo_update
 from dotasim.train.reward import GAMMA, step_reward
 
 DATA = Path(__file__).resolve().parents[1] / "data" / "sf_mirror_v1"
-CKPT = Path(__file__).resolve().parents[1] / "runs" / "bc_v1" / "policy.pt"
+CKPT = Path(__file__).resolve().parents[1] / "runs" / "bc_v4" / "policy.pt"   # v4 features; bc_v1..v3 have the old dims
 
 
 def _net() -> Policy:
@@ -77,6 +77,14 @@ def test_buffer_gae_and_ppo_update():
     stats = ppo_update(net, anchor, wins, cfg, opt)
     for k in ("loss_pi", "loss_v", "entropy", "kl_anchor", "clipfrac", "approx_kl"):
         assert np.isfinite(stats[k]), stats
+    # value warm-up: an update at version < value_warmup moves the value head and nothing else
+    warm = Policy()
+    warm.load_state_dict(anchor.state_dict())
+    before = {k: v.clone() for k, v in warm.state_dict().items()}
+    stats = ppo_update(warm, anchor, wins, PPOConfig(gamma=GAMMA, lam=0.95, value_warmup=8), torch.optim.Adam(warm.parameters(), lr=cfg.lr), version=7)
+    assert stats["value_warmup"]
+    moved = {k for k, v in warm.state_dict().items() if not torch.equal(v, before[k])}
+    assert moved == {"value_head.weight", "value_head.bias"}, moved
 
 
 @pytest.mark.slow
