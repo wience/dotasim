@@ -691,3 +691,6 @@ st1_v8b (`--lam 0.995`, init runs/st1_v8/policy.pt, 60 more iterations, 22:50).
 Iteration 10: waves 11.12, 8.75, 12.5, 9.5, 11.12, 11.25, 12.88, 8.0, 13.75, ... (mean 11.0 over the first nine);
 entropy 0.42 to 0.46. Eval vs passive [2, 4, 7, 9, 9, 10, 10, 11, 11, 11, 12, 17], median 10, 1 death; vs unfair
 [6, 7, 7, 8, 10, 10, 11, 12, 12, 13, 15, 17], median 11.5, 0 deaths. No game at level 1.
+Iteration 20: waves 11 to 20 were 12.12, 12.0, 13.5, 9.75, 12.38, 11.12, 11.25, 10.5, 10.38, 11.5 (mean 11.5).
+Eval vs passive [5, 9, 9, 11, 11, 11, 13, 14, 16, 17, 19, 22], median 12, 0 deaths; vs unfair [6, 7, 10, 10, 11,
+11, 12, 13, 15, 17, 17, 17], median 12, 0 deaths. Best eval so far (cumulative iteration 80 from bc_v4).
