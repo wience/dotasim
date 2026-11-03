@@ -609,3 +609,17 @@ iterations under the v3 code, stock reward) so the night ends with a last-hit nu
 means the level-1 fraction in its iteration-20 eval is not above bc_v4's 0 of 12, not merely passing the watchdog.
 Known broken before tonight: tests/test_ppo_integration.py::test_full_size_update_budget feeds v3-dim (16) windows
 into the v4 net (19); untouched.
+
+## 2026-11-03 st1_v7: the fractional level changes nothing
+
+Stage 1 from bc_v4 with the fractional level (config.json "reward.level": fractional), watchdog on: waves 6.12, 4.12,
+2.88, 0.38, return +0.52 to -0.27, entropy 0.52 to 0.41, anchor KL 0.015 to 0.098. The same four-update schedule
+as st1_v4, st1_v5, st1_v5w and st1_v6. Stopped by hand at iteration 4 (the chain script was killed from a
+`wsl.exe -- bash -c` call and the tab's session teardown took the trainer with it; nothing lost, the verdict was in).
+Five of five from bc_v4, each with a different single knob (critic warm-up, hp shaping off, sampling, fractional
+level), all the same shape. The reward side is not where the signal is. A denser in-lane term was the last cheap
+reward idea; the next step is a recording of what the collapsed policy actually does (`scripts/record_policy.py`,
+`scripts/hider_path.py`): never leaves the fountain (pre-game steps have no reward at any lambda: keep the clone's
+behaviour on reward-free steps, entropy up or a BC auxiliary loss), walks out then retreats before creeps meet
+(credit horizon: lambda 0.995 or several waves per update), or wanders elsewhere (a feature or frame bug on the v4
+path).
