@@ -5,10 +5,14 @@ so enemy terms do not jump when the enemy hero leaves vision.
 """
 from __future__ import annotations
 
+import os
+
 from dotasim.env.worldstate import WorldState
 
 GAMMA = 0.9995
-W_LH, W_DN, W_LVL, W_NW, W_HP = 0.15, 0.05, 0.1, 0.0005, 0.1   # W_LH 0.02 -> 0.15, W_DN 0.01 -> 0.05 (OpenAI Five's per-last-hit scale). No explicit death penalty, but until st1_v1 the collector scored rule-ended games (kills, tier-1 tower) by winner()'s deaths fallback, which was a -1 for dying once; terminal is now the fort line only
+W_LH, W_DN, W_LVL, W_NW = 0.15, 0.05, 0.1, 0.0005
+W_HP = float(os.environ.get("DOTASIM_W_HP", 0.1))   # hp-difference shaping; DOTASIM_W_HP=0 tests whether it drives the timing-feature policy out of lane (st1_v4/v5/v5w)
+# W_LH 0.02 -> 0.15, W_DN 0.01 -> 0.05 (OpenAI Five's per-last-hit scale). No explicit death penalty, but until st1_v1 the collector scored rule-ended games (kills, tier-1 tower) by winner()'s deaths fallback, which was a -1 for dying once; terminal is now the fort line only
 TOWER_MID = {2: "npc_dota_goodguys_tower1_mid", 3: "npc_dota_badguys_tower1_mid"}
 PID = {2: 0, 3: 5}   # player ids of the 1v1 heroes
 

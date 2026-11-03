@@ -524,3 +524,27 @@ Where it stands: best policy st1_v2b at 11 last hits vs the passive bot's 20 (55
 0 denies. Next: a value warm-up (policy frozen for the first K iterations so the critic fits before the actor
 moves), then stage 1 from bc_v4 again (st1_v5). If st1_v5 farms past st1_v2's 9 at iteration 30, the warm-up is
 kept and the features are in; if it collapses again, the collapse is in the features and v4 is reverted.
+
+## 2026-11-03 st1_v5 and st1_v5w: RL from the timing-feature clone collapses every time, and not because of the critic
+
+`scripts/overnight_1103.sh`, with a watchdog (iteration 8 or later and the last four waves under 1 last hit).
+st1_v5, stage 1 from bc_v4 with st1_v2's settings: waves 4.4, 3.5, 0.1, 0.0 ... stopped at iteration 8. The same
+shape as st1_v4 (5.4, 5.3, 1.5, 0.0): the policy leaves the lane on its second or third update.
+st1_v5w, the same with `--value-warmup 5` (updates 1 to 5 train the value head only; trunk and policy heads get
+grad=None, so Adam does not touch them): waves 8.4, 4.2, 5.2, 5.6, 4.6 with the policy frozen at bc_v4 (loss_v
+0.087 to 0.005 over those five), then 4.5, 4.1, 1.4, 0.5, 0.1, 0.0 once the policy trained. A fitted critic
+changed nothing: the collapse takes the same four updates. The iteration-10 evaluation was 0 / level 1 in all 24
+games.
+st1_v4's iteration-5 checkpoint, 12 games vs passive each way: sampled 0 in 12, greedy (argmax) 0 in 12. Hiding is
+the policy's mode, not a sampling artefact. The evaluations record no worldstates, so there is no position trace;
+level 1 in every game means the hero never stood within experience range of a dying creep.
+
+Score so far: RL from the v4 features collapses 3 of 3 (st1_v4, st1_v5, st1_v5w) in the first four policy updates;
+RL from the v3 features survived 1 of 1 under the fixed collector (st1_v2; st1_v2b dipped at 35 and recovered).
+What v4 adds is almost entirely "damage coming at me": per-unit incoming dps, attack projectiles in flight, who
+targets me. Those make the hp-difference shaping (W_HP 0.1, relative hp, dense) directly predictable from the
+observation, where the last-hit term (0.15 per last hit, sparse) is not; the first updates then buy the cheap
+reward, retreat from anything that attacks, and the hero stops reaching the lane. A policy without those inputs
+cannot learn that avoidance in four updates. Test: `DOTASIM_W_HP=0` (the weight now reads that env var; it lands in
+the run's config.json) from bc_v4, same command, watchdog on. Farms past iteration 10 and the shaping is the
+culprit and stays at 0 or a tenth; collapses again and the features themselves go, back to v3.
