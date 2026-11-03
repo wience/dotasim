@@ -734,3 +734,10 @@ Exact replicate of st1_v8 (bc_v4, `--lam 0.995`, fractional level, git 8edb50e),
 st1_v8r stopped by hand at 01:15 (iteration 10, waves 9 to 10 pending in the log) because the user wanted the
 machine; not a collapse. The chain's st1_v8c stage did not start. Resume: `scripts/run_st1_v8r.sh` minus the
 replicate line, or directly st1_v8c from runs/st1_v8b/policy.pt with `--lam 0.995`.
+
+## 2026-11-04 st1_v8c: st1_v8b continued (lambda 0.995, 60 more; chain `scripts/run_st1_v8c.sh`)
+
+Started 03:29 after the user's break. Iteration 10: waves 14.75, 12.62, 18.25, 12.25, 14.0, 11.75, 12.5, 12.12,
+16.75, 12.12 (mean 13.7; 18.25 is the highest wave so far), entropy flat at 0.36 to 0.38. Eval vs passive [5, 11,
+12, 13, 13, 14, 16, 17, 17, 19, 19, 19], median 15, 1 death; vs unfair [4, 4, 7, 8, 8, 9, 10, 12, 12, 12, 15, 16],
+median 9.5, 1 death. No game at level 1. The results page (Dashboard artifact) was built from the runs so far.
