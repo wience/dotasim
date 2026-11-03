@@ -705,3 +705,16 @@ Iteration 50: waves 41 to 50 were 14.38, 11.38, 13.88, 12.0, 15.38, 9.75, 14.0, 
 Eval vs passive [5, 6, 8, 11, 12, 14, 16, 17, 17, 21, 23, 26], median 15, 0 deaths, the top three games above the
 passive bot's usual 20 to 24; vs unfair [3, 7, 10, 10, 11, 12, 15, 16, 16, 17, 19, 21], median 13.5, 1 death.
 The spread widened (5 to 26): some games are now at human-range last hits and some still at the clone's.
+Iteration 60 (end, 2 h 7 min, 00:57): waves 51 to 60 were 13.88, 11.62, 14.75, 10.25, 13.62, 10.0, 14.12, 12.62,
+13.5, 11.5 (mean 12.6). Eval vs passive [10, 10, 11, 14, 15, 15, 15, 16, 16, 16, 16, 19], median 15, 0 deaths, no
+game under 10, the passive bot at 12 to 29 in the same games; vs unfair [8, 8, 10, 10, 10, 11, 12, 14, 14, 14, 15,
+15], median 11.5, 2 deaths. Entropy 0.35 at the end (0.54 at st1_v8's iteration 20).
+
+Night summary, 2026-11-03/04. Starting point: 11 last hits (st1_v2b) and every run from the better v4 clone
+collapsing in four updates. Ending point: median 15 vs passive and 11.5 to 13.5 vs unfair after 120 iterations
+from bc_v4 (runs/st1_v8b/policy.pt), with no hider game in 12 evals of 24 games. The chain of findings: the v3
+control (st1_v2c) drifted too, so the collapse was general; the recorded games showed the hider is a walk into
+the southern map edge decided 30 to 60 s before any reward; lambda 0.95 cannot credit that, lambda 0.995 can,
+and that one change held where five reward-side knobs had not. Still open: the gate (20 per side) is not met,
+the passive bot takes 20 to 24 in the same games, denies are 0 throughout, entropy is falling slowly, and the
+v4 feature column 18 is dead. Next: continue (st1_v8c) while it climbs; then stage 2 (vs easy..unfair).
