@@ -745,3 +745,6 @@ Iteration 20: waves 11 to 20 were 12.25, 11.88, 11.75, 12.75, 15.88, 12.88, 14.2
 entropy 0.35 to 0.39. Eval vs passive [5, 6, 8, 9, 10, 10, 10, 13, 14, 14, 16, 16], median 10, 0 deaths; vs unfair
 [7, 7, 8, 10, 10, 10, 11, 12, 12, 14, 15, 20], median 10.5, 0 deaths. Twelve-game eval medians have swung between
 10 and 15 across the last five evals while the waves sit at 12 to 14: the eval is noisier than the trend.
+Iteration 30: waves 21 to 30 were 12.25, 13.25, 14.0, 12.38, 15.88, 12.88, 16.12, 14.0, 17.38, 14.0 (mean 14.2, the
+highest decile so far), entropy 0.38 to 0.40 (up from 0.36). Eval vs passive [7, 11, 11, 14, 14, 14, 14, 16, 16,
+16, 17, 24], median 14, 3 deaths; vs unfair [9, 9, 10, 11, 11, 12, 13, 13, 14, 14, 18, 21], median 12.5, 0 deaths.
