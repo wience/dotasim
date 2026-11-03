@@ -731,3 +731,6 @@ Exact replicate of st1_v8 (bc_v4, `--lam 0.995`, fractional level, git 8edb50e),
 4.25, 4.25, 5.88, 3.5, 3.88, 5.75, 4.88, return 0.21 to 0.67, entropy 0.46 to 0.51. st1_v8's first eight were 4.5,
 3.75, 5.38, 3.88, 3.5, 4.12, 6.88, 7.38. Score from bc_v4: 2 of 2 survive the four-update schedule at lambda 0.995,
 0 of 5 at lambda 0.95. Continues to 60, then st1_v8c (st1_v8b continued).
+st1_v8r stopped by hand at 01:15 (iteration 10, waves 9 to 10 pending in the log) because the user wanted the
+machine; not a collapse. The chain's st1_v8c stage did not start. Resume: `scripts/run_st1_v8r.sh` minus the
+replicate line, or directly st1_v8c from runs/st1_v8b/policy.pt with `--lam 0.995`.
