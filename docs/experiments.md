@@ -697,3 +697,7 @@ Eval vs passive [5, 9, 9, 11, 11, 11, 13, 14, 16, 17, 19, 22], median 12, 0 deat
 Iteration 30: waves 21 to 30 were 14.88, 9.88, 12.5, 9.12, 12.12, 8.75, 13.12, 10.62, 10.0, 10.12 (mean 11.1).
 Eval vs passive [7, 8, 11, 12, 13, 14, 14, 14, 14, 16, 18, 20], median 14, 1 death; vs unfair [7, 10, 11, 12, 12,
 13, 13, 14, 14, 15, 16, 17], median 13, 0 deaths. Median 14 vs passive is 70% of the passive bot's own 20.
+Iteration 40: waves 31 to 40 were 11.12, 11.5, 12.0, 12.12, 17.0, 11.0, 12.75, 14.0, 12.12, 12.38 (mean 12.6; the
+17.0 is the first wave inside the passive bot's own range). Eval vs passive [9, 9, 9, 10, 10, 12, 13, 14, 15, 15,
+16, 17], median 12.5, 1 death, no game under 9; vs unfair [9, 10, 10, 11, 12, 13, 14, 14, 15, 15, 15, 18], median
+13.5, 0 deaths. Entropy 0.38 to 0.41 through this decile.
