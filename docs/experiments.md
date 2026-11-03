@@ -761,3 +761,10 @@ Iteration 60 (end, 2 h 46 min, 06:15): waves 51 to 60 were 15.88, 14.88, 17.25, 
 median 15.5, 4 deaths, the passive bot at 7 to 29 in the same games; vs unfair [9, 10, 13, 14, 14, 14, 15, 15, 16,
 16, 17, 18], median 14.5, 3 deaths. Decile wave means over st1_v8c: 13.7, 12.9, 14.2, 14.2, 15.9, 15.4. The entropy
 tripwire (under 0.30) did not fire, so st1_v8d continues with the default entropy bonus (06:15, 60 more).
+
+## 2026-11-04 st1_v8d: st1_v8c continued (lambda 0.995, default entropy bonus, 60 more)
+
+Iteration 10: waves 18.12, 13.25, 17.75, 15.12, 16.25, 13.12, 16.5, 14.5, 15.75, 13.75 (mean 15.4), entropy 0.38
+to 0.41. Eval vs passive [5, 6, 8, 10, 10, 12, 12, 13, 13, 17, 19, 21], median 12, 3 deaths; vs unfair [6, 9, 10,
+11, 12, 13, 13, 15, 15, 15, 18, 19], median 13, 4 deaths. A weaker eval than st1_v8c's last two while the waves
+stay at 15: eval noise again, with more deaths than usual.
