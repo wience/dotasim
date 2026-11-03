@@ -768,3 +768,9 @@ Iteration 10: waves 18.12, 13.25, 17.75, 15.12, 16.25, 13.12, 16.5, 14.5, 15.75,
 to 0.41. Eval vs passive [5, 6, 8, 10, 10, 12, 12, 13, 13, 17, 19, 21], median 12, 3 deaths; vs unfair [6, 9, 10,
 11, 12, 13, 13, 15, 15, 15, 18, 19], median 13, 4 deaths. A weaker eval than st1_v8c's last two while the waves
 stay at 15: eval noise again, with more deaths than usual.
+Iterations 20 and 30: waves 11 to 30 averaged 14.8 (12.88 to 17.62), entropy 0.39 to 0.44 (rising slightly).
+Eval at 20 vs passive [3, 7, 8, 8, 11, 12, 16, 16, 16, 18, 19, 21], median 14, 6 deaths; vs unfair [8, 13, 15,
+16, 16, 17, 17, 17, 20, 20, 21, 22], median 17, 2 deaths (best unfair eval). At 30 vs passive [7, 11, 11, 14, 14,
+14, 15, 16, 18, 18, 21, 22], median 14.5, 2 deaths; vs unfair [10, 13, 13, 13, 14, 14, 16, 16, 16, 17, 17, 17],
+median 15, 2 deaths. The waves have sat at 14 to 16 since st1_v8c's iteration 40: a plateau around 15, with evals
+ranging 12 to 17.5 from the same policy band.
