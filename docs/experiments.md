@@ -685,3 +685,9 @@ Iteration 60 (end, 2 h 14 min): waves 51 to 60 were 13.25, 11.0, 12.0, 8.75, 12.
 survive, and the best policy so far at 60 iterations (st1_v2b needed 120 for 11). Per-decile wave means 4.5, 5.3,
 8.9, 9.7, 10.3, 10.9: still rising at the end, slower after 30. Entropy 0.54 at 20, 0.46 at 60. Continued as
 st1_v8b (`--lam 0.995`, init runs/st1_v8/policy.pt, 60 more iterations, 22:50).
+
+## 2026-11-03/04 st1_v8b: st1_v8 continued (lambda 0.995, 60 more iterations)
+
+Iteration 10: waves 11.12, 8.75, 12.5, 9.5, 11.12, 11.25, 12.88, 8.0, 13.75, ... (mean 11.0 over the first nine);
+entropy 0.42 to 0.46. Eval vs passive [2, 4, 7, 9, 9, 10, 10, 11, 11, 11, 12, 17], median 10, 1 death; vs unfair
+[6, 7, 7, 8, 10, 10, 11, 12, 12, 13, 15, 17], median 11.5, 0 deaths. No game at level 1.
