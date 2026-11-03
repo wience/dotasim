@@ -741,3 +741,7 @@ Started 03:29 after the user's break. Iteration 10: waves 14.75, 12.62, 18.25, 1
 16.75, 12.12 (mean 13.7; 18.25 is the highest wave so far), entropy flat at 0.36 to 0.38. Eval vs passive [5, 11,
 12, 13, 13, 14, 16, 17, 17, 19, 19, 19], median 15, 1 death; vs unfair [4, 4, 7, 8, 8, 9, 10, 12, 12, 12, 15, 16],
 median 9.5, 1 death. No game at level 1. The results page (Dashboard artifact) was built from the runs so far.
+Iteration 20: waves 11 to 20 were 12.25, 11.88, 11.75, 12.75, 15.88, 12.88, 14.25, 12.25, 12.62, 12.0 (mean 12.9),
+entropy 0.35 to 0.39. Eval vs passive [5, 6, 8, 9, 10, 10, 10, 13, 14, 14, 16, 16], median 10, 0 deaths; vs unfair
+[7, 7, 8, 10, 10, 10, 11, 12, 12, 14, 15, 20], median 10.5, 0 deaths. Twelve-game eval medians have swung between
+10 and 15 across the last five evals while the waves sit at 12 to 14: the eval is noisier than the trend.
