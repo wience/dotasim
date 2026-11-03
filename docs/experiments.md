@@ -667,3 +667,8 @@ Iteration 20: waves 11 to 20 were 6.88, 4.75, 4.75, 5.25, 7.0, 6.25, 5.5, 6.88, 
 at level 1 in either. st1_v2 at its iteration 20 was at a median of about 8 vs passive; st1_v2b's best was 11 after
 120 iterations. One game at 21 last hits is the first time a trained policy has reached the Valve passive bot's own
 range (15 to 24) in a game.
+Iteration 30: waves 21 to 30 were 10.12, 8.62, 9.0, 9.75, 6.38, 8.12, 9.75, 8.25, 9.5, 9.75 (mean 8.9), return up
+to 1.18, entropy 0.51 to 0.54. Eval vs passive [5, 6, 7, 8, 8, 9, 9, 9, 10, 12, 14, 15], median 9, 4 deaths in 12,
+the passive bot at 17 to 23; vs unfair [8, 9, 10, 10, 10, 11, 12, 12, 13, 13, 14, 15], median 12, 0 deaths, no game
+below 8. st1_v2b's best after 120 iterations was 11 vs passive and 11.5 vs unfair; st1_v8 is past that at 30. No
+game at level 1 in any eval so far.
