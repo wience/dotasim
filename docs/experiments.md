@@ -661,3 +661,9 @@ the four-update schedule, and the only knob that touched the mechanism the recor
 toward the map edge now carries the whole-game contrast instead of nothing. One run; the band so far is the
 clone's own (4 to 7), so the question for the rest of the night is whether it climbs the way st1_v2 did (9 by
 iteration 10, 11 after 120). The chain continues as st1_v8b if it reaches 60 iterations.
+Iteration 20: waves 11 to 20 were 6.88, 4.75, 4.75, 5.25, 7.0, 6.25, 5.5, 6.88, 6.62, 7.12 (the last nine all at
+4.75 or more), return up to 0.88, entropy 0.52 to 0.54, anchor KL 0.11. Eval vs passive [3, 4, 5, 6, 6, 6, 8, 9,
+12, 14, 16, 21], median 7, 1 death in 12; vs unfair [3, 5, 5, 6, 7, 9, 10, 10, 10, 10, 11, 16], median 9.5; no game
+at level 1 in either. st1_v2 at its iteration 20 was at a median of about 8 vs passive; st1_v2b's best was 11 after
+120 iterations. One game at 21 last hits is the first time a trained policy has reached the Valve passive bot's own
+range (15 to 24) in a game.
