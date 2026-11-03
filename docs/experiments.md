@@ -675,3 +675,7 @@ game at level 1 in any eval so far.
 Iteration 40: waves 31 to 40 were 10.0, 11.25, 9.62, 9.5, 9.75, 8.88, 11.62, 8.12, 9.0, 9.12 (mean 9.7). Eval vs
 passive [6, 7, 8, 10, 10, 10, 10, 10, 12, 14, 14, 15], median 10, 0 deaths; vs unfair [5, 6, 6, 6, 9, 9, 9, 10,
 10, 13, 19, 22], median 9.5, 2 deaths. Still no game at level 1.
+Iteration 50: waves 41 to 50 were 10.5, 9.88, 10.5, 7.25, 11.5, 10.25, 11.5, 12.0, 9.12, 10.25 (mean 10.3). Eval vs
+passive [4, 5, 6, 8, 9, 9, 9, 10, 11, 11, 12, 15], median 9, 3 deaths; vs unfair [5, 8, 8, 9, 9, 10, 10, 11, 13,
+13, 14, 14], median 10, 0 deaths. Evals have sat at a median of 9 to 10 since iteration 30 while the waves kept
+climbing to about 10; no game at level 1.
