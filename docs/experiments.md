@@ -623,3 +623,27 @@ reward idea; the next step is a recording of what the collapsed policy actually 
 behaviour on reward-free steps, entropy up or a BC auxiliary loss), walks out then retreats before creeps meet
 (credit horizon: lambda 0.995 or several waves per update), or wanders elsewhere (a feature or frame bug on the v4
 path).
+
+## 2026-11-03 what the hider does: a walk into the map edge, already in the clone
+
+Three recorded games of st1_v4's iteration-5 checkpoint (the collapsed policy; `scripts/record_policy.py`, path
+with `scripts/hider_path.py`), Radiant vs passive. All three identical to the unit: leaves the fountain at -83 s,
+is 1500 units from the lane centre at -58 s (it does walk to lane), turns south, is at (190, -7600) at -28 s and from
++2 s stands at (864, -8544), the southern map boundary, 8256 from the centre, for the remaining 300 s. Level 1, 0
+last hits. bc_v4 itself, same harness: wanders the Radiant jungle pre-game, gets within 450 / 62 / 11 units of the
+centre, and in two of three games ends parked at (-1696, -8608), the same boundary, from 244 s and 153 s. So the
+hider is an absorbing state of the clone's own dynamics: in a state with no units nearby the net says "move
+south", the hero walks until the map edge stops it, the observation then never changes and neither does the
+action. Humans never stand at a map edge, so the state is out of distribution for the clone and its output there is
+arbitrary but deterministic. RL from bc_v4 amplifies the entry to that state; v3 clones have a weaker version
+(bc_v3 2 of 12 games at level 1).
+
+Why PPO cannot fix it on its own: the decisive turn happens at about -30 s, before creeps spawn, and the cost
+(a hider's -0.34 against a farmer's +0.5) only materialises from +30 s. GAE with lambda 0.95 and gamma 0.9995
+credits about 20 decisions (4 s): the turn gets no signal at any reward weight, which is why five reward-side
+knobs changed nothing. Pre-game demo labels are 91% move (the human walks to lane), so this is not a
+sharpening-to-idle story. Next: st1_v8 = bc_v4, `--lam 0.995` (horizon about 3 minutes; every pre-game step of a
+hiding game then carries the -0.34 vs +0.5 contrast), fractional level, nothing else changed, watchdog on
+(`scripts/run_st1_v8.sh`, stop between stages with runs/STOP_CHAIN). If that holds, st1_v8b continues 60 more. If
+it does not, the next rung is a potential on the distance to the lane centre (immediate credit for walking away
+from it) and, longer term, a clone that has seen the map edge.
