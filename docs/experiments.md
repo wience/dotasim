@@ -647,3 +647,15 @@ hiding game then carries the -0.34 vs +0.5 contrast), fractional level, nothing 
 (`scripts/run_st1_v8.sh`, stop between stages with runs/STOP_CHAIN). If that holds, st1_v8b continues 60 more. If
 it does not, the next rung is a potential on the distance to the lane centre (immediate credit for walking away
 from it) and, longer term, a clone that has seen the map edge.
+
+## 2026-11-03 st1_v8: lambda 0.995 holds where five v4 runs collapsed
+
+Stage 1 from bc_v4, `--lam 0.995`, fractional level, otherwise st1_v2's command (config.json ppo.lam 0.995, git
+40efaa5). Waves 1 to 9: 4.5, 3.75, 5.38, 3.88, 3.5, 4.12, 6.88, 7.38, 5.12; return 0.24 to 0.72, never negative;
+entropy 0.48 to 0.54 (the collapses fell to 0.34 to 0.41); anchor KL 0.017 to 0.094, the same distance the
+collapsed runs covered. Iteration-10 eval vs passive: last hits [1, 1, 2, 2, 2, 4, 5, 5, 6, 7, 7, 9], no game at
+level 1 (bc_v4 gate 0 of 12, st1_v2c at the same point 5 of 12), 4 deaths in 12. First run from the v4 clone past
+the four-update schedule, and the only knob that touched the mechanism the recording showed: the pre-game turn
+toward the map edge now carries the whole-game contrast instead of nothing. One run; the band so far is the
+clone's own (4 to 7), so the question for the rest of the night is whether it climbs the way st1_v2 did (9 by
+iteration 10, 11 after 120). The chain continues as st1_v8b if it reaches 60 iterations.
