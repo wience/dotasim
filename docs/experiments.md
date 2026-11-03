@@ -679,3 +679,9 @@ Iteration 50: waves 41 to 50 were 10.5, 9.88, 10.5, 7.25, 11.5, 10.25, 11.5, 12.
 passive [4, 5, 6, 8, 9, 9, 9, 10, 11, 11, 12, 15], median 9, 3 deaths; vs unfair [5, 8, 8, 9, 9, 10, 10, 11, 13,
 13, 14, 14], median 10, 0 deaths. Evals have sat at a median of 9 to 10 since iteration 30 while the waves kept
 climbing to about 10; no game at level 1.
+Iteration 60 (end, 2 h 14 min): waves 51 to 60 were 13.25, 11.0, 12.0, 8.75, 12.5, 10.0, 10.25, 9.0, 13.12, 8.88
+(mean 10.9). Eval vs passive [5, 6, 7, 9, 9, 9, 11, 12, 12, 13, 13, 14], median 10, 0 deaths; vs unfair [6, 7, 9,
+9, 10, 10, 11, 11, 13, 13, 14, 17], median 10.5, 1 death. Summary of st1_v8: first run from the v4 clone to
+survive, and the best policy so far at 60 iterations (st1_v2b needed 120 for 11). Per-decile wave means 4.5, 5.3,
+8.9, 9.7, 10.3, 10.9: still rising at the end, slower after 30. Entropy 0.54 at 20, 0.46 at 60. Continued as
+st1_v8b (`--lam 0.995`, init runs/st1_v8/policy.pt, 60 more iterations, 22:50).
