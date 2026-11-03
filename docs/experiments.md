@@ -548,3 +548,19 @@ reward, retreat from anything that attacks, and the hero stops reaching the lane
 cannot learn that avoidance in four updates. Test: `DOTASIM_W_HP=0` (the weight now reads that env var; it lands in
 the run's config.json) from bc_v4, same command, watchdog on. Farms past iteration 10 and the shaping is the
 culprit and stays at 0 or a tenth; collapses again and the features themselves go, back to v3.
+
+## 2026-11-03 st1_v6: the hp shaping is not the cause either
+
+Stage 1 from bc_v4 with `DOTASIM_W_HP=0` (config.json records W_HP 0.0), watchdog on: waves 6.0, 4.25, 1.88,
+0.38, 0.12, 0.0, 0.0, 0.0, stopped at iteration 8. The same four-update collapse as st1_v4, st1_v5 and st1_v5w,
+with no reward term left that favours retreating: with the hp difference off, the shaping is last hits, denies,
+level and net worth, all of which only a hero in lane can earn. The policy still walked out of lane in three
+updates and got more deterministic doing it (entropy 0.51 to 0.34). So: not the critic (st1_v5w), not the hp
+shaping (st1_v6), not sampling (greedy 0 in 12). Four of four from the v4 clone.
+
+The comparison that is missing is the v3 side: under the fixed collector only one run ever started from a v3 clone
+(st1_v2, survived), and st1_v2b's dip at iteration 35 shows the same dynamics can go wrong on v3 too. One survivor
+of one is consistent with an 80% collapse rate. Control: st1_v2c, stage 1 from bc_v3 with the v3 code (worktree
+`../dotasim-v3` at dd5e662), st1_v2's exact command, watchdog on (`scripts/run_st1_v2c.sh`). Collapses: the problem
+is PPO from a clone in general and the fix is in the first updates (a stronger anchor or lower lr early), not in the
+features. Survives: v4 collapses specifically, and the features go back to v3 while the writeup records why.

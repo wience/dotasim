@@ -1,0 +1,42 @@
+#!/bin/bash
+# st1_v6: stage 1 from bc_v4 with the hp-difference shaping off (DOTASIM_W_HP=0), collapse watchdog on;
+# if it survives 60 iterations it continues 60 more as st1_v6b. Log: runs/overnight.log
+# Run inside WSL: wsl.exe -d Ubuntu -- bash /mnt/c/Users/ADMIN/Documents/GitHub/dotasim/scripts/run_st1_v6.sh
+cd /mnt/c/Users/ADMIN/Documents/GitHub/dotasim || exit 1
+export PATH="$HOME/dotasim-venv/bin:$PATH" PYTHONPATH="$PWD" DOTASIM_W_HP=0
+LOG=runs/overnight.log
+COMMON="--instances 8 --p-valve 1 --p-pool 0 --difficulty 0 --cap 300 --iterations 60 --eval-every 10 --eval-games 12 --device cuda --learner-python /home/wince/dotasim-rocm-venv/bin/python"
+
+say() { echo "$(date +%H:%M:%S) $*" | tee -a "$LOG"; }
+
+collapsed() {   # collapsed <run>: iteration >= 8 and the last four waves averaged under 1 last hit
+  python -c "
+import json,sys
+r=[json.loads(l) for l in open('runs/$1/log.jsonl') if l.strip()]
+sys.exit(0 if len(r)>=8 and sum(x['mean_last_hits'] for x in r[-4:])/4<1.0 else 1)" 2>/dev/null
+}
+
+stage() {   # stage <name> <init checkpoint> [extra selfplay args]; sets STATUS=ok|collapsed
+  local name=$1 init=$2; shift 2
+  say "=== $name start: init $init $* (DOTASIM_W_HP=$DOTASIM_W_HP)"
+  mkdir -p "runs/$name"
+  python.exe scripts/publish_status.py "runs/$name" --every 60 > "runs/$name/publish.log" 2>&1 &
+  python -m dotasim.train.selfplay --init "$init" $COMMON "$@" --out "runs/$name" > "runs/$name/train.log" 2>&1 &
+  local pid=$!
+  STATUS=ok
+  while kill -0 $pid 2>/dev/null; do
+    sleep 60
+    if collapsed "$name"; then
+      say "$name collapsed (watchdog), stopping it"
+      kill $pid; sleep 5; kill -9 $pid 2>/dev/null
+      STATUS=collapsed
+    fi
+  done
+  say "=== $name end ($STATUS): $(tail -c 400 "runs/$name/log.jsonl" 2>/dev/null | grep -o '"mean_last_hits": [0-9.]*' | tail -1)"
+  touch "runs/$name/DONE"
+  pkill -9 dota2; sleep 10
+}
+
+stage st1_v6 runs/bc_v4/policy.pt
+[ "$STATUS" = ok ] && stage st1_v6b runs/st1_v6/policy.pt
+say "=== st1_v6 chain done"
