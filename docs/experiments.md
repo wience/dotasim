@@ -672,3 +672,6 @@ to 1.18, entropy 0.51 to 0.54. Eval vs passive [5, 6, 7, 8, 8, 9, 9, 9, 10, 12, 
 the passive bot at 17 to 23; vs unfair [8, 9, 10, 10, 10, 11, 12, 12, 13, 13, 14, 15], median 12, 0 deaths, no game
 below 8. st1_v2b's best after 120 iterations was 11 vs passive and 11.5 vs unfair; st1_v8 is past that at 30. No
 game at level 1 in any eval so far.
+Iteration 40: waves 31 to 40 were 10.0, 11.25, 9.62, 9.5, 9.75, 8.88, 11.62, 8.12, 9.0, 9.12 (mean 9.7). Eval vs
+passive [6, 7, 8, 10, 10, 10, 10, 10, 12, 14, 14, 15], median 10, 0 deaths; vs unfair [5, 6, 6, 6, 9, 9, 9, 10,
+10, 13, 19, 22], median 9.5, 2 deaths. Still no game at level 1.
