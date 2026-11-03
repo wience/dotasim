@@ -701,3 +701,7 @@ Iteration 40: waves 31 to 40 were 11.12, 11.5, 12.0, 12.12, 17.0, 11.0, 12.75, 1
 17.0 is the first wave inside the passive bot's own range). Eval vs passive [9, 9, 9, 10, 10, 12, 13, 14, 15, 15,
 16, 17], median 12.5, 1 death, no game under 9; vs unfair [9, 10, 10, 11, 12, 13, 14, 14, 15, 15, 15, 18], median
 13.5, 0 deaths. Entropy 0.38 to 0.41 through this decile.
+Iteration 50: waves 41 to 50 were 14.38, 11.38, 13.88, 12.0, 15.38, 9.75, 14.0, 12.5, 14.12, 10.25 (mean 12.8).
+Eval vs passive [5, 6, 8, 11, 12, 14, 16, 17, 17, 21, 23, 26], median 15, 0 deaths, the top three games above the
+passive bot's usual 20 to 24; vs unfair [3, 7, 10, 10, 11, 12, 15, 16, 16, 17, 19, 21], median 13.5, 1 death.
+The spread widened (5 to 26): some games are now at human-range last hits and some still at the clone's.
