@@ -756,3 +756,8 @@ Iteration 50: waves 41 to 50 were 16.75, 13.25, 15.5, 15.88, 17.5, 12.88, 17.0, 
 entropy 0.39 to 0.41. Eval vs passive [13, 14, 14, 15, 15, 16, 19, 19, 19, 20, 22, 25], median 17.5, no game
 under 13, 1 death; vs unfair [10, 11, 11, 13, 15, 15, 16, 16, 17, 19, 20, 26], median 16, 2 deaths. Best eval of
 the project on both bots; the stage gate (20 per side) is within reach of the top half of the games.
+Iteration 60 (end, 2 h 46 min, 06:15): waves 51 to 60 were 15.88, 14.88, 17.25, 14.75, 15.5, 16.5, 15.88, 13.75,
+15.5, 13.75 (mean 15.4), entropy 0.40 to 0.42. Eval vs passive [11, 12, 13, 14, 15, 15, 16, 17, 18, 20, 21, 26],
+median 15.5, 4 deaths, the passive bot at 7 to 29 in the same games; vs unfair [9, 10, 13, 14, 14, 14, 15, 15, 16,
+16, 17, 18], median 14.5, 3 deaths. Decile wave means over st1_v8c: 13.7, 12.9, 14.2, 14.2, 15.9, 15.4. The entropy
+tripwire (under 0.30) did not fire, so st1_v8d continues with the default entropy bonus (06:15, 60 more).
