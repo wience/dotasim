@@ -748,3 +748,7 @@ entropy 0.35 to 0.39. Eval vs passive [5, 6, 8, 9, 10, 10, 10, 13, 14, 14, 16, 1
 Iteration 30: waves 21 to 30 were 12.25, 13.25, 14.0, 12.38, 15.88, 12.88, 16.12, 14.0, 17.38, 14.0 (mean 14.2, the
 highest decile so far), entropy 0.38 to 0.40 (up from 0.36). Eval vs passive [7, 11, 11, 14, 14, 14, 14, 16, 16,
 16, 17, 24], median 14, 3 deaths; vs unfair [9, 9, 10, 11, 11, 12, 13, 13, 14, 14, 18, 21], median 12.5, 0 deaths.
+Iteration 40: waves 31 to 40 were 16.38, 12.62, 14.12, 11.5, 17.38, 12.12, 16.38, 13.0, 15.75, 12.38 (mean 14.2),
+entropy 0.39 to 0.41. Eval vs passive [10, 10, 10, 11, 12, 14, 16, 16, 16, 18, 20, 25], median 15, no game under
+10, 2 deaths; vs unfair [9, 12, 12, 14, 14, 14, 16, 16, 17, 19, 22, 23], median 15, 0 deaths, the best unfair eval
+so far (cumulative iteration 160 from bc_v4).
