@@ -715,6 +715,12 @@ collapsing in four updates. Ending point: median 15 vs passive and 11.5 to 13.5 
 from bc_v4 (runs/st1_v8b/policy.pt), with no hider game in 12 evals of 24 games. The chain of findings: the v3
 control (st1_v2c) drifted too, so the collapse was general; the recorded games showed the hider is a walk into
 the southern map edge decided 30 to 60 s before any reward; lambda 0.95 cannot credit that, lambda 0.995 can,
-and that one change held where five reward-side knobs had not. Still open: the gate (20 per side) is not met,
+and lambda 0.995 held where five reward-side knobs had not. Precisely: st1_v8 differs from st1_v7 by lambda
+alone, so lambda is necessary; whether it suffices without the fractional level is untested (ablation for later:
+bc_v4, `--lam 0.995`, `DOTASIM_XP_LEVEL=0`). And st1_v8 is one run; the variance entry above says what one run is
+worth, so the next slot is an exact replicate (st1_v8r, watchdog on) before more continuation. Caveat on the
+recording: the collapsed policy parked at the edge in 3 of 3 games (clean); bc_v4 did so in 2 of 3 in that
+harness while its 12-game gate eval had 0 games at level 1, so either three games is too few or the recording
+path perturbs timing; the writeup should say the former without overstating the latter. Still open: the gate (20 per side) is not met,
 the passive bot takes 20 to 24 in the same games, denies are 0 throughout, entropy is falling slowly, and the
 v4 feature column 18 is dead. Next: continue (st1_v8c) while it climbs; then stage 2 (vs easy..unfair).
