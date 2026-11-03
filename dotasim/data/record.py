@@ -21,6 +21,7 @@ import numpy as np
 
 from dotasim.env.env import Matchup
 from dotasim.env.worldstate import WorldState, parse
+from dotasim.train.reward import xp_level
 from dotasim.train.policy import ValveOnlyPolicy
 from dotasim.train.rollout import Fleet
 
@@ -106,6 +107,7 @@ def load_episode(path: Path) -> list[WorldState]:
     d = np.load(path, allow_pickle=True)
     steps: list[WorldState] = []
     hp_cache: dict[int, float] = {0: 1.0, 5: 1.0}   # unseen heroes are assumed at full hp (same as DotaEnv)
+    xp_cache: dict[int, float] = {0: 1.0, 5: 1.0}
     for raw, stats in zip(d["raw"], d["ally_stats"]):
         ws = parse(zlib.decompress(raw))
         ws.stats = {pid: dict(zip(STAT_KEYS, (int(v) for v in stats[pid]))) for pid in range(10) if stats[pid, 0] >= 0}
@@ -113,6 +115,11 @@ def load_episode(path: Path) -> list[WorldState]:
             hp_cache[pid] = hero.hp / hero.hp_max if (hero.alive and hero.hp_max) else 0.0
         for pid, frac in hp_cache.items():
             ws.stats.setdefault(pid, {})["hp_frac"] = frac
+        for pid, hero in ws.heroes.items():
+            if hero.alive and hero.xp_needed_to_level > 0:
+                xp_cache[pid] = max(xp_cache.get(pid, 1.0), xp_level(hero))
+        for pid, lvl in xp_cache.items():
+            ws.stats.setdefault(pid, {})["xp_level"] = lvl
         for pid, hero in ws.heroes.items():
             if 0 <= pid < 10 and stats[pid, 0] >= 0:
                 hero.last_hits, hero.denies, hero.gold, hero.net_worth = (int(v) for v in stats[pid, :4])

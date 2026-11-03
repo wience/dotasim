@@ -209,7 +209,8 @@ def _write_config(cfg: SelfPlayConfig) -> None:
         sha = ""
     d = {k: (str(v) if isinstance(v, Path) else v) for k, v in dataclasses.asdict(cfg).items()}
     d["reward"] = {"W_LH": Rw.W_LH, "W_DN": Rw.W_DN, "W_LVL": Rw.W_LVL, "W_NW": Rw.W_NW, "W_HP": Rw.W_HP, "gamma": Rw.GAMMA,
-                   "terminal": "+1 win / -1 loss (fort destroyed), 0 at the cap", "shaping": "own progress, absolute; hp difference relative"}
+                   "terminal": "+1 win / -1 loss (fort destroyed), 0 at the cap", "shaping": "own progress, absolute; hp difference relative",
+                   "level": "fractional (xp_needed_to_level), monotone per hero" if Rw.XP_LEVEL else "integer (observer)"}
     d["league"] = {"p_self": round(1 - cfg.p_pool - cfg.p_valve, 3), "p_pool": cfg.p_pool, "p_valve": cfg.p_valve, "valve_difficulty": cfg.difficulty,
                    "one_kind_per_wave": True, "live_side": "alternates vs pool and Valve"}
     d["threads"] = {"rollout": ROLLOUT_THREADS, "update": UPDATE_THREADS}

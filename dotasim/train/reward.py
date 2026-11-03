@@ -13,6 +13,10 @@ GAMMA = 0.9995
 W_LH, W_DN, W_LVL, W_NW = 0.15, 0.05, 0.1, 0.0005
 W_HP = float(os.environ.get("DOTASIM_W_HP", 0.1))   # hp-difference shaping; DOTASIM_W_HP=0 tests whether it drives the timing-feature policy out of lane (st1_v4/v5/v5w)
 # W_LH 0.02 -> 0.15, W_DN 0.01 -> 0.05 (OpenAI Five's per-last-hit scale). No explicit death penalty, but until st1_v1 the collector scored rule-ended games (kills, tier-1 tower) by winner()'s deaths fallback, which was a -1 for dying once; terminal is now the fort line only
+# XP to the next level, 7.33+ table (240, 640, 1160, 1760, 2440, 3200, 4000 cumulative); levels 1-4 and 7 confirmed on
+# the recordings, 5-6 inferred (the stream sometimes reports the cumulative figure there: clamped below)
+XP_NEED = (240, 400, 520, 600, 680, 760, 800, 850, 850, 950)
+XP_LEVEL = os.environ.get("DOTASIM_XP_LEVEL", "1") != "0"   # DOTASIM_XP_LEVEL=0: the observer's integer level (control runs)
 TOWER_MID = {2: "npc_dota_goodguys_tower1_mid", 3: "npc_dota_badguys_tower1_mid"}
 PID = {2: 0, 3: 5}   # player ids of the 1v1 heroes
 
@@ -31,13 +35,22 @@ def _hp_frac(ws: WorldState, team: int) -> float:
     return h.hp / h.hp_max
 
 
+def xp_level(hero) -> float:
+    """level + progress to the next: a dense in-lane signal (XP ticks at every nearby creep death) where the integer
+    level jumped once per 45 s and, with lambda 0.95, credited only the last few seconds before it (st1_v2c, st1_v4-6:
+    PPO from a clone drifted out of lane under the integer level)."""
+    need = XP_NEED[min(hero.level, len(XP_NEED)) - 1]
+    return hero.level + 1.0 - min(max(hero.xp_needed_to_level, 0), need) / need
+
+
 def potential(ws: WorldState, team: int) -> float:
     """Own progress in absolute terms plus the hp difference. The first version used mine-minus-enemy for every
     term; in self-play that is zero-sum, so two copies idling in their fountains score the same as two copies farming,
     and with death costing 1.5 the policy converged to standing still (sp_v7, iteration 20: level 1 after 5 min)."""
     me = PID[team]
     mine = lambda key: _stat(ws, me, key)
-    return (W_LH * mine("last_hits") + W_DN * mine("denies") + W_LVL * mine("level") + W_NW * mine("net_worth")
+    level = ws.stats.get(me, {}).get("xp_level", mine("level")) if XP_LEVEL else mine("level")   # env/loader cache
+    return (W_LH * mine("last_hits") + W_DN * mine("denies") + W_LVL * level + W_NW * mine("net_worth")
             + W_HP * (_hp_frac(ws, team) - _hp_frac(ws, 5 - team)))
 
 

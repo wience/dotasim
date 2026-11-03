@@ -33,6 +33,7 @@ class Unit:
     attack_speed: float = 0.0
     last_attack_time: float = 0.0     # dota_time of the last attack; readiness = (now - last) * attacks_per_second
     incoming_attacks: int = 0         # attack projectiles in flight toward this unit (damage about to land)
+    xp_needed_to_level: int = 0       # heroes: counts down within a level (reward: fractional level)
 
 
 @dataclass(slots=True)
@@ -87,7 +88,8 @@ def _unit(u, cls=Unit, **extra):
         attack_target_handle=u.attack_target_handle if u.attack_target_handle != 0xFFFFFFFF else 0,
         attacks_per_second=u.attacks_per_second, attack_speed=u.attack_speed,
         last_attack_time=u.last_attack_time,
-        incoming_attacks=sum(1 for p in u.incoming_tracking_projectiles if p.is_attack), **extra,
+        incoming_attacks=sum(1 for p in u.incoming_tracking_projectiles if p.is_attack),
+        xp_needed_to_level=u.xp_needed_to_level, **extra,
     )
 
 

@@ -564,3 +564,48 @@ of one is consistent with an 80% collapse rate. Control: st1_v2c, stage 1 from b
 `../dotasim-v3` at dd5e662), st1_v2's exact command, watchdog on (`scripts/run_st1_v2c.sh`). Collapses: the problem
 is PPO from a clone in general and the fix is in the first updates (a stronger anchor or lower lr early), not in the
 features. Survives: v4 collapses specifically, and the features go back to v3 while the writeup records why.
+
+## 2026-11-03 st1_v2c: the v3 control drifts too, and two identical runs disagree by a factor of two
+
+Stage 1 from bc_v3 with the v3 code (worktree at dd5e662), st1_v2's exact command and config (the config.json diff
+is the start time and the paths; the commits between the two runs are docs and the driver). Waves 1 to 12: 3.25,
+4.25, 3.75, 3.88, 3.75, 3.75, 2.5, 1.75, 2.88, 4.88, 4.75, 3.62. st1_v2 was at 9.25 by wave 3 and 7 to 9 through
+wave 12; st1_v2c never passed 4.88. Then the slide: 2.62, 1.5, 1.12, 1.12, 2.5, 1.38, 1.38, 1.25, 0.0 (iteration
+21, return -0.34, the hider's number). Evals, 12 games each: iteration 10 vs passive 5 of 12 games at level 1 with
+0 last hits, the other 7 farming 4 to 10; vs unfair 3 of 12 at level 1; iteration 20 vs passive 8 of 12 at level 1,
+last hits [0 x9, 1, 5, 5]. The clone itself (bc_v3 gate) hides in 2 of 12; st1_v2 at iteration 10 in 0 of 12.
+So the per-game hiding mode is in the clone already, and PPO grew it from 2 of 12 to 8 of 12 in 20 updates. The
+watchdog (four waves under 1.0) only catches the v4-style collapse; this one took 20 iterations to reach it.
+(Caveat: tests/test_record_game.py was run by mistake during iterations 13 to 20 and shared the CPU with the fleet
+for ten minutes; the slide had started at iteration 13 before it and continued after it.)
+
+Reading: PPO from a clone drifts out of lane on v3 as well, 1 of 2 runs by iteration 15, where v4 does it 4 of 4 by
+iteration 4. The variance between two identical v3 runs (9 vs 4 last hits at the same iteration) is the headline:
+every single-run conclusion so far (st1_v2 "first non-collapsing run", st1_v3 "optimizer ruled out", bc_v4's
+gate gain) sits inside that spread. v4 is not exonerated, it is just faster.
+
+Anchor KL says a stronger anchor will not hold it: st1_v4/v5/v6 collapsed at kl_anchor 0.045 to 0.05 (iteration
+3), the same distance st1_v2c had at iteration 3 to 4 while still farming. Hiding is KL-close to the clone.
+
+Two side findings while it ran. (1) Feature v4 unit column 18 ("this unit attacks me") is identically zero in all
+8.6 M unit rows of the v4 cache: attack targets resolve to the enemy hero's handle (62 to 332 attacks per recorded
+game) but never to the own hero's, because in a team's own worldstate stream its hero carries the player slot (1 for
+Radiant, 6 for Dire) as its handle. The recordings came from the same dedicated-server stream, so the column is dead
+live too, and column 16 (incoming dps) never attributes damage to the own hero either. Not tonight's mechanism
+(a constant input gets no gradient), a cache rebuild and BC retrain later. (2) The integer level term is a poor
+in-lane signal for PPO: with lambda 0.95 the credit horizon is about 20 decisions (3 s), the level jumps once per
+45 s, so standing in lane is credited only for the 3 s before a level-up while every creep hit on the hero is
+charged immediately. XP ticks at every nearby creep death and the stream carries `xp_needed_to_level`.
+
+Change (commit after this entry): the level term is now the fractional level, `level + 1 - xp_needed/XP_NEED[level]`
+(`reward.xp_level`; XP table 240/400/520/600/680/760/800 per level, 1 to 4 and 7 confirmed on the recordings), cached
+per hero in the env and the loader like `hp_frac`, monotone (the stream reports 0 on the level-up frame and the
+cumulative total on dead heroes). Potential-based, so episode returns are unchanged; the trace golden was regenerated
+(the XP term is 0.01 to 0.02 per creep death, the 0.1 level jumps are gone). `DOTASIM_XP_LEVEL=0` restores the
+integer level; config.json "reward.level" records which. Next, chained on st1_v2c's DONE (`scripts/run_after_v2c.sh`):
+st1_v7 = bc_v4 with the fractional level, watchdog on (a verdict in four updates); survives: st1_v7b 60 more;
+collapses: st1_v7lr (bc_v4, integer level, lr 3e-5) as the cheap slowing control, then st1_v2d (st1_v2b continued 60
+iterations under the v3 code, stock reward) so the night ends with a last-hit number either way. "Survived" for st1_v7
+means the level-1 fraction in its iteration-20 eval is not above bc_v4's 0 of 12, not merely passing the watchdog.
+Known broken before tonight: tests/test_ppo_integration.py::test_full_size_update_budget feeds v3-dim (16) windows
+into the v4 net (19); untouched.

@@ -10,6 +10,7 @@ from pathlib import Path
 from dotasim.env.channel import Action, Channel
 from dotasim.env.instance import Instance, InstanceConfig, InstanceError
 from dotasim.env.worldstate import WorldState, parse, summary
+from dotasim.train.reward import xp_level
 
 PRE_GAME, GAME_IN_PROGRESS, POST_GAME = 4, 5, 6
 STEP_TIMEOUT_S = 15.0     # wall time to wait for the next worldstate before declaring the instance dead (12 servers launching at once can stall a running one for seconds)
@@ -57,6 +58,7 @@ class DotaEnv:
         self._hist: deque[tuple[float, float]] = deque(maxlen=30)
         self._steps = 0
         self._hp_cache: dict[int, float] = {}
+        self._xp_cache: dict[int, float] = {}
         self._pending: dict[int, asyncio.Task] = {}   # team -> in-flight read of its next worldstate
 
     # ---- lifecycle -------------------------------------------------------
@@ -67,6 +69,7 @@ class DotaEnv:
         self._steps = 0
         self._hist.clear()
         self._hp_cache = {pid: 1.0 for pid in matchup.heroes}   # unseen heroes are assumed at full hp
+        self._xp_cache = {pid: 1.0 for pid in matchup.heroes}
         self._pending = {}
         self.last_error = None
         self.cfg.frames, self.cfg.difficulty = matchup.frames, matchup.difficulty
@@ -231,6 +234,11 @@ class DotaEnv:
             self._hp_cache[pid] = hero.hp / hero.hp_max if (hero.alive and hero.hp_max) else 0.0
         for pid, frac in self._hp_cache.items():
             ws.stats.setdefault(pid, {})["hp_frac"] = frac
+        for pid, hero in ws.heroes.items():   # fractional level, monotone (XP never drops; the stream glitches on dead heroes)
+            if hero.alive and hero.xp_needed_to_level > 0:   # 0 = the level-up frame glitch, not progress
+                self._xp_cache[pid] = max(self._xp_cache.get(pid, 1.0), xp_level(hero))
+        for pid, lvl in self._xp_cache.items():
+            ws.stats.setdefault(pid, {})["xp_level"] = lvl
         for pid, hero in ws.heroes.items():
             a = ally.get(pid)
             if a:
