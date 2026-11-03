@@ -752,3 +752,7 @@ Iteration 40: waves 31 to 40 were 16.38, 12.62, 14.12, 11.5, 17.38, 12.12, 16.38
 entropy 0.39 to 0.41. Eval vs passive [10, 10, 10, 11, 12, 14, 16, 16, 16, 18, 20, 25], median 15, no game under
 10, 2 deaths; vs unfair [9, 12, 12, 14, 14, 14, 16, 16, 17, 19, 22, 23], median 15, 0 deaths, the best unfair eval
 so far (cumulative iteration 160 from bc_v4).
+Iteration 50: waves 41 to 50 were 16.75, 13.25, 15.5, 15.88, 17.5, 12.88, 17.0, 18.25, 17.12, 14.38 (mean 15.9),
+entropy 0.39 to 0.41. Eval vs passive [13, 14, 14, 15, 15, 16, 19, 19, 19, 20, 22, 25], median 17.5, no game
+under 13, 1 death; vs unfair [10, 11, 11, 13, 15, 15, 16, 16, 17, 19, 20, 26], median 16, 2 deaths. Best eval of
+the project on both bots; the stage gate (20 per side) is within reach of the top half of the games.
