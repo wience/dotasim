@@ -724,3 +724,10 @@ harness while its 12-game gate eval had 0 games at level 1, so either three game
 path perturbs timing; the writeup should say the former without overstating the latter. Still open: the gate (20 per side) is not met,
 the passive bot takes 20 to 24 in the same games, denies are 0 throughout, entropy is falling slowly, and the
 v4 feature column 18 is dead. Next: continue (st1_v8c) while it climbs; then stage 2 (vs easy..unfair).
+
+## 2026-11-04 st1_v8r: the replicate holds too
+
+Exact replicate of st1_v8 (bc_v4, `--lam 0.995`, fractional level, git 8edb50e), watchdog on. Waves 1 to 8: 5.38,
+4.25, 4.25, 5.88, 3.5, 3.88, 5.75, 4.88, return 0.21 to 0.67, entropy 0.46 to 0.51. st1_v8's first eight were 4.5,
+3.75, 5.38, 3.88, 3.5, 4.12, 6.88, 7.38. Score from bc_v4: 2 of 2 survive the four-update schedule at lambda 0.995,
+0 of 5 at lambda 0.95. Continues to 60, then st1_v8c (st1_v8b continued).
