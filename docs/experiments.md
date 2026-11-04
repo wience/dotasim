@@ -800,3 +800,7 @@ Iteration 10: training waves vs medium 18.0, 15.88, 19.88, 16.75, 16.75, 17.62, 
 18, 19, 19, 19, 25], median 18, 2 deaths; vs unfair [11, 11, 11, 13, 15, 15, 16, 18, 19, 20, 21, 23], median
 15.5, 3 deaths. The medium bot does not contest the lane much more than the passive one yet; the harder stages
 are where that changes.
+Iterations 20 and 30: waves 11 to 30 averaged 16.0 (12.62 to 20.75), entropy 0.42 to 0.46, denies still 0. Eval at
+20 vs passive [11, 13, 15, 17, 17, 17, 18, 18, 19, 20, 21, 26], median 17.5, 2 deaths; vs unfair median 15, 4
+deaths. At 30 vs passive [13, 15, 15, 16, 16, 18, 18, 19, 19, 20, 21, 22], median 18, 0 deaths, no game under 13;
+vs unfair [9, 12, 13, 14, 14, 15, 16, 17, 18, 18, 19, 21], median 15.5, 2 deaths.
