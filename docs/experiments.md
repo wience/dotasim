@@ -828,3 +828,6 @@ Iteration 10: training waves 19.75, 17.12, 20.38, 17.38, 17.88, 16.75, 19.38, 18
 first early losses of stage 2 (3 of 80 games), entropy 0.45 to 0.47, denies 0. Eval vs passive [12, 15, 15, 18,
 18, 19, 20, 21, 21, 21, 22, 23], median 19.5, 2 deaths; vs unfair [12, 14, 18, 19, 19, 20, 20, 21, 21, 21, 22, 24],
 median 20, 0 deaths, the best unfair eval of the project and the first at the gate figure against the unfair bot.
+Stopped by hand at iteration 28 (the user wanted the machine); not a collapse. Waves 11 to 28 stayed at 16 to 20.
+Last complete eval is iteration 20 (in runs/st2_d4/eval_it0020_*). Resume: `scripts/run_st2.sh` with the stage
+line changed to continue from runs/st2_d4/policy.pt or its pool checkpoints.
