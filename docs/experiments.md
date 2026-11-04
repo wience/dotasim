@@ -821,3 +821,10 @@ passive: at 20 median 17 (max 27), at 30 median 16.5, at 40 median 15, at 50 med
 15, 15, 17, 17, 17, 17, 19, 19, 19, 21], median 17, 2 deaths. The stage-1 gate (20 per side vs passive) is met
 for the first time, at cumulative iteration 360 from bc_v4, by the policy trained against the hard bot. Denies
 still 0 in every game. Continues as st2_d4 vs the unfair bot.
+
+## 2026-11-04 st2_d4: vs the unfair bot (difficulty 4)
+
+Iteration 10: training waves 19.75, 17.12, 20.38, 17.38, 17.88, 16.75, 19.38, 18.5, 18.0, 16.88 (mean 18.2), the
+first early losses of stage 2 (3 of 80 games), entropy 0.45 to 0.47, denies 0. Eval vs passive [12, 15, 15, 18,
+18, 19, 20, 21, 21, 21, 22, 23], median 19.5, 2 deaths; vs unfair [12, 14, 18, 19, 19, 20, 20, 21, 21, 21, 22, 24],
+median 20, 0 deaths, the best unfair eval of the project and the first at the gate figure against the unfair bot.
