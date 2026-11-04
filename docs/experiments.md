@@ -838,3 +838,8 @@ Iteration 10: training waves 20.12, 17.0, 19.38, 17.25, 21.62, 19.12, 20.38, 17.
 80 games to the cap), entropy 0.45 to 0.47, denies 0. Eval vs passive [11, 13, 15, 16, 16, 17, 18, 19, 19, 22, 22,
 28], median 17.5, 0 deaths; vs unfair [10, 14, 15, 16, 17, 20, 20, 21, 22, 24, 26, 26], median 20, 0 deaths. Second
 eval in a row at median 20 vs the unfair bot.
+Iterations 20 and 30: waves 11 to 30 averaged 18.4 (15.88 to 21.12). Eval at 20 vs passive [11, 12, 15, 16, 18,
+19, 19, 20, 20, 21, 24, 31], median 19, 4 deaths (31 is the highest single game of the project); vs unfair
+[14, 15, 16, 16, 16, 17, 19, 21, 21, 22, 23, 24], median 18, 5 deaths. At 30 vs passive [13, 14, 14, 16, 16, 17,
+18, 19, 20, 21, 23, 24], median 17.5, 2 deaths; vs unfair [14, 16, 16, 17, 18, 19, 19, 20, 20, 20, 22, 25], median
+19.5, 0 deaths. Evals vs unfair over the last four: 20, 20, 18, 19.5.
