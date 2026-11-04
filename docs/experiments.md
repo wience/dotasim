@@ -815,3 +815,9 @@ Iteration 10: training waves 18.0, 15.88, 17.12, 15.25, 17.25, 15.0, 15.75, 14.6
 of 80 games ended early), entropy 0.46 to 0.47, denies 0. Eval vs passive [11, 14, 15, 16, 16, 16, 17, 17, 17,
 19, 22, 28], median 16.5, 4 deaths; vs unfair [7, 11, 12, 13, 13, 15, 16, 16, 17, 17, 21, 23], median 15.5, 3
 deaths. The hard bot, like medium, barely contests: 22.25 is the highest training wave of the project.
+Iteration 60 (end): decile wave means vs the hard bot 16.7, 18.7, 17.3, 17.1, 16.6, 17.4; entropy 0.45. Evals vs
+passive: at 20 median 17 (max 27), at 30 median 16.5, at 40 median 15, at 50 median 17.5 (max 29), at 60 [11, 12,
+14, 16, 17, 19, 21, 22, 22, 22, 25, 27], median 20, 0 deaths. Vs unfair: 16.5, 14, 16.5, 16.5, and at 60 [12, 14,
+15, 15, 17, 17, 17, 17, 19, 19, 19, 21], median 17, 2 deaths. The stage-1 gate (20 per side vs passive) is met
+for the first time, at cumulative iteration 360 from bc_v4, by the policy trained against the hard bot. Denies
+still 0 in every game. Continues as st2_d4 vs the unfair bot.
