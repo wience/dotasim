@@ -774,3 +774,19 @@ Eval at 20 vs passive [3, 7, 8, 8, 11, 12, 16, 16, 16, 18, 19, 21], median 14, 6
 14, 15, 16, 18, 18, 21, 22], median 14.5, 2 deaths; vs unfair [10, 13, 13, 13, 14, 14, 16, 16, 16, 17, 17, 17],
 median 15, 2 deaths. The waves have sat at 14 to 16 since st1_v8c's iteration 40: a plateau around 15, with evals
 ranging 12 to 17.5 from the same policy band.
+Iteration 60 (end, 2 h 47 min, 09:02): decile wave means 15.4, 14.9, 14.8, 14.8, 16.1, 15.5; entropy rose through
+the run to 0.43 to 0.46. Evals: at 40 vs passive median 16 (10 to 23, 2 deaths), vs unfair 14.5 (1 death); at 50
+vs passive median 16.5 (7 to 23, 0 deaths), vs unfair 16.5 (3 deaths); at 60 vs passive [10, 14, 15, 16, 16, 17,
+17, 18, 19, 19, 20, 26], median 17, 1 death, the passive bot at 9 to 26 in the same games; vs unfair [11, 11, 12,
+13, 15, 15, 18, 19, 21, 21, 22, 23], median 16.5, 0 deaths. Final policy: runs/st1_v8d/policy.pt, 240 iterations
+from bc_v4 under lambda 0.995.
+
+Night summary, 2026-11-04 (second half). Before the user's break: median 15 vs passive after 120 iterations. After:
+st1_v8c took the waves from 13 to 16 and st1_v8d held them there; the last four evals vs passive have medians
+15.5, 16, 16.5 and 17 with one game at 26, and vs unfair 14.5, 14.5, 16.5 and 16.5. The passive bot takes 20 to 24
+in the same games, so the policy now gets about three quarters of what the scripted bot gets, from a clone that got
+a third. No hider game in any of the 24 evals since lambda 0.995 (288 games). The gate of 20 per side is not met
+(the median is 17, the top third of games pass it); denies are still 0; entropy is rising, not falling, so the
+tripwire never fired. The plateau around 15 to 17 suggests the next gain is not more of the same: candidates are
+stage 2 (vs easy..unfair, where the opponent contests last hits and denies matter), a larger batch per update, or
+a clone that has seen the map edge so the policy stops needing the long horizon to avoid it.
