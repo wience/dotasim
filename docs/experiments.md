@@ -791,3 +791,12 @@ games). The gate of 20 per side is not met
 tripwire never fired. The plateau around 15 to 17 suggests the next gain is not more of the same: candidates are
 stage 2 (vs easy..unfair, where the opponent contests last hits and denies matter), a larger batch per update, or
 a clone that has seen the map edge so the policy stops needing the long horizon to avoid it.
+
+## 2026-11-04 stage 2: st2_d2, the stage-1 policy vs the medium bot (`scripts/run_st2.sh`)
+
+st1_v8d continued 60 iterations with `--difficulty 2`, lambda 0.995, watchdog; evals stay vs passive and unfair.
+Iteration 10: training waves vs medium 18.0, 15.88, 19.88, 16.75, 16.75, 17.62, 19.12, 18.12, 16.0, 14.38 (mean
+17.3, all but one game to the cap), denies 0, entropy 0.41 to 0.43. Eval vs passive [11, 15, 15, 17, 17, 18, 18,
+18, 19, 19, 19, 25], median 18, 2 deaths; vs unfair [11, 11, 11, 13, 15, 15, 16, 18, 19, 20, 21, 23], median
+15.5, 3 deaths. The medium bot does not contest the lane much more than the passive one yet; the harder stages
+are where that changes.
