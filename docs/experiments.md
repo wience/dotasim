@@ -804,3 +804,7 @@ Iterations 20 and 30: waves 11 to 30 averaged 16.0 (12.62 to 20.75), entropy 0.4
 20 vs passive [11, 13, 15, 17, 17, 17, 18, 18, 19, 20, 21, 26], median 17.5, 2 deaths; vs unfair median 15, 4
 deaths. At 30 vs passive [13, 15, 15, 16, 16, 18, 18, 19, 19, 20, 21, 22], median 18, 0 deaths, no game under 13;
 vs unfair [9, 12, 13, 14, 14, 15, 16, 17, 18, 18, 19, 21], median 15.5, 2 deaths.
+Iteration 60 (end, 2 h 12 min): waves 31 to 60 averaged 16.8 (13.0 to 22.38), entropy 0.44 to 0.46. Evals: at 40
+vs passive median 15.5 (1 death), vs unfair 16 (1 death); at 50 vs passive 16.5, vs unfair 17; at 60 vs passive
+[12, 13, 14, 16, 17, 18, 18, 19, 19, 20, 20, 28], median 18, 0 deaths; vs unfair [7, 12, 14, 14, 15, 16, 16, 17,
+19, 19, 21, 26], median 16, 1 death. Denies 0 throughout. Continues as st2_d3 vs the hard bot (difficulty 3).

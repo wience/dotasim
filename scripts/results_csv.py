@@ -11,7 +11,8 @@ NOTES = {"st1_v2": "v3 clone, first run that did not collapse", "st1_v2b": "st1_
          "st1_v4": "v4 clone, collapsed", "st1_v5": "v4 clone, collapsed", "st1_v5w": "value warm-up 5, collapsed",
          "st1_v6": "hp shaping off, collapsed", "st1_v2c": "v3 control replicate, drifted", "st1_v7": "fractional level, collapsed",
          "st1_v8": "lambda 0.995: first v4 survivor", "st1_v8b": "st1_v8 continued", "st1_v8r": "st1_v8 replicate (stopped by hand)",
-         "st1_v8c": "st1_v8b continued", "st1_v8d": "st1_v8c continued"}
+         "st1_v8c": "st1_v8b continued", "st1_v8d": "st1_v8c continued",
+         "st2_d2": "stage 2: vs medium bot", "st2_d3": "stage 2: vs hard bot", "st2_d4": "stage 2: vs unfair bot"}
 
 if __name__ == "__main__":
     out = Path(sys.argv[1]); out.mkdir(parents=True, exist_ok=True)
