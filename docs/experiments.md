@@ -785,7 +785,8 @@ Night summary, 2026-11-04 (second half). Before the user's break: median 15 vs p
 st1_v8c took the waves from 13 to 16 and st1_v8d held them there; the last four evals vs passive have medians
 15.5, 16, 16.5 and 17 with one game at 26, and vs unfair 14.5, 14.5, 16.5 and 16.5. The passive bot takes 20 to 24
 in the same games, so the policy now gets about three quarters of what the scripted bot gets, from a clone that got
-a third. No hider game in any of the 24 evals since lambda 0.995 (288 games). The gate of 20 per side is not met
+a third. No hider game in any of the 48 evals since lambda 0.995 (four runs, six eval points, two opponents, 12 games: 576
+games). The gate of 20 per side is not met
 (the median is 17, the top third of games pass it); denies are still 0; entropy is rising, not falling, so the
 tripwire never fired. The plateau around 15 to 17 suggests the next gain is not more of the same: candidates are
 stage 2 (vs easy..unfair, where the opponent contests last hits and denies matter), a larger batch per update, or
