@@ -843,3 +843,7 @@ Iterations 20 and 30: waves 11 to 30 averaged 18.4 (15.88 to 21.12). Eval at 20 
 [14, 15, 16, 16, 16, 17, 19, 21, 21, 22, 23, 24], median 18, 5 deaths. At 30 vs passive [13, 14, 14, 16, 16, 17,
 18, 19, 20, 21, 23, 24], median 17.5, 2 deaths; vs unfair [14, 16, 16, 17, 18, 19, 19, 20, 20, 20, 22, 25], median
 19.5, 0 deaths. Evals vs unfair over the last four: 20, 20, 18, 19.5.
+Iterations 40 and 50: wave 40 17.62, wave 50 18.0, entropy down to 0.37. Eval at 40 vs passive [12, 13, 15, 15,
+15, 16, 18, 20, 20, 21, 21, 24], median 17, 5 deaths; vs unfair [8, 9, 9, 15, 16, 16, 17, 17, 17, 18, 18, 19],
+median 17, 2 deaths. At 50 vs passive [13, 13, 13, 16, 16, 18, 19, 20, 21, 22, 22, 24], median 18.5, 4 deaths; vs
+unfair [14, 14, 16, 17, 17, 19, 20, 21, 21, 23, 24, 25], median 19.5, 1 death.
