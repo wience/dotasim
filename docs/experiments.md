@@ -808,3 +808,10 @@ Iteration 60 (end, 2 h 12 min): waves 31 to 60 averaged 16.8 (13.0 to 22.38), en
 vs passive median 15.5 (1 death), vs unfair 16 (1 death); at 50 vs passive 16.5, vs unfair 17; at 60 vs passive
 [12, 13, 14, 16, 17, 18, 18, 19, 19, 20, 20, 28], median 18, 0 deaths; vs unfair [7, 12, 14, 14, 15, 16, 16, 17,
 19, 19, 21, 26], median 16, 1 death. Denies 0 throughout. Continues as st2_d3 vs the hard bot (difficulty 3).
+
+## 2026-11-04 st2_d3: vs the hard bot (difficulty 3)
+
+Iteration 10: training waves 18.0, 15.88, 17.12, 15.25, 17.25, 15.0, 15.75, 14.62, 22.25, 15.62 (mean 16.7; one
+of 80 games ended early), entropy 0.46 to 0.47, denies 0. Eval vs passive [11, 14, 15, 16, 16, 16, 17, 17, 17,
+19, 22, 28], median 16.5, 4 deaths; vs unfair [7, 11, 12, 13, 13, 15, 16, 16, 17, 17, 21, 23], median 15.5, 3
+deaths. The hard bot, like medium, barely contests: 22.25 is the highest training wave of the project.
