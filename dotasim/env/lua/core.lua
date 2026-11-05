@@ -37,6 +37,7 @@ local function find_unit(bot, name, x, y)
     local best, bestd = nil, math.huge
     local lists = {
         bot:GetNearbyCreeps(FIND_RADIUS, true),
+        bot:GetNearbyCreeps(FIND_RADIUS, false),   -- allied creeps too: a deny is an attack order on one under half hp (never found before 2026-11-05, so no policy could ever deny)
         bot:GetNearbyHeroes(FIND_RADIUS, true, BOT_MODE_NONE),
         bot:GetNearbyTowers(FIND_RADIUS, true),
     }
