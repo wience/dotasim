@@ -858,3 +858,9 @@ Continues as st2_d4c (60 more vs unfair).
 Iteration 10: wave 10 at 15.88, entropy 0.35 (the lowest since stage 1, drifting down through the unfair stages).
 Eval vs passive [11, 12, 14, 14, 15, 16, 16, 18, 23, 23, 23, 25], median 16, 2 deaths; vs unfair [10, 16, 17, 17,
 17, 19, 19, 20, 20, 21, 23, 25], median 19, 1 death.
+Iterations 20 and 30: wave 20 16.12 (entropy 0.32, the low point), waves 21 to 29 back to a mean of 18.1 with
+entropy 0.35 to 0.38, wave 30 14.88. Eval at 20 vs passive median 16, vs unfair 15; at 30 vs passive [10, 11, 13,
+14, 15, 15, 15, 16, 17, 17, 18, 22], median 15, 1 death; vs unfair [11, 12, 12, 13, 14, 14, 15, 15, 15, 16, 18,
+18], median 14.5, 0 deaths. Three evals in a row below st2_d4b's final (21 vs unfair) while the training waves vs
+the same bot sit at 15 to 19: either the 21 was a high draw or the policy is drifting. Plan: when this run ends,
+re-evaluate st2_d4b and st2_d4c's final checkpoints on fresh games before choosing the stage-2 policy.
