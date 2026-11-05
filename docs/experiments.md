@@ -917,3 +917,9 @@ the intent was always there. Live, the server's Lua counters now read `mismatch=
 game): the allied orders resolve. Waves 1 to 4: last hits 19.38, 16.12, 19.25, 18.12; denies 0, 0, 0, 0.12 (the
 first deny ever recorded on this harness). The rate is low because deny timing never had a gradient; the 0.15
 weight now acts on a real signal.
+Waves 5 to 10: last hits 20.0, 19.0, 19.0, 19.9, 19.1, 18.75, denies 0.12 to 0.25 per game; eval at 10: 0 denies
+in all 24 games (vs passive median 18, vs unfair 18). Stopped at 10 for a mechanical check: `scripts/probe_deny.py`,
+a scripted hero that walks to lane and attacks the lowest allied creep under half health, got denies 3 and 1 in
+two 5-minute games vs passive (2 to 3 mismatches, both games ended early with the hero diving). So denies execute
+on the fixed harness; the trained policy's near-zero rate is timing it never had a gradient for. Resumed as
+st2_dn2 (runs/st2_dn/policy.pt + 60 vs unfair, deny weight 0.15), then stage 3 (`scripts/run_night_1105c.sh`).
