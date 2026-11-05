@@ -904,3 +904,6 @@ is searched too; a deny is then an ordinary attack order on an allied creep unde
 accepts. The three-wave run is kept as runs/st2_dn_nodeny; st2_dn restarted on the fixed Lua at 17:20
 (`scripts/run_night_1105b.sh`: st2_dn, then stage 3 self-play as st3_a and st3_b). The first test of the fix is
 whether `mean_denies` leaves zero in the training waves and `lua_mismatch` drops.
+Stopped by the user at 17:19 before the restarted st2_dn had completed a wave (the empty run directory was
+removed). Resume: `scripts/run_night_1105b.sh` as is (st2_dn vs unfair with the deny weight 0.15 on the fixed
+Lua, then stage 3 self-play).
