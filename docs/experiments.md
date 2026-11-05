@@ -923,3 +923,10 @@ a scripted hero that walks to lane and attacks the lowest allied creep under hal
 two 5-minute games vs passive (2 to 3 mismatches, both games ended early with the hero diving). So denies execute
 on the fixed harness; the trained policy's near-zero rate is timing it never had a gradient for. Resumed as
 st2_dn2 (runs/st2_dn/policy.pt + 60 vs unfair, deny weight 0.15), then stage 3 (`scripts/run_night_1105c.sh`).
+
+## 2026-11-05 st2_dn2: denies run resumed (deny weight 0.15, vs unfair)
+
+Iteration 10 (cumulative 20 with the weight): wave 5 at 23.12, the highest training wave of the project; wave 10
+18.5; denies 0 to 0.25 per game in the waves. Eval vs passive [12, 16, 18, 18, 19, 20, 21, 21, 21, 23, 24, 27],
+median 20.5, 0 deaths, one game with a deny; vs unfair [15, 17, 18, 18, 19, 20, 21, 21, 23, 24, 25, 26], median
+21, 1 death, one game with a deny. Best 12-game evals so far on both bots; denies still near zero.
