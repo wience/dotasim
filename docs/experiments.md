@@ -891,3 +891,16 @@ Score from bc_v4: lambda 0.995 survives 3 of 3 (st1_v8, st1_v8r, st1_abl), lambd
 Waves 9 to 12: 8.38, 8.88, 7.75, 7.62. Eval at 10 vs passive [3, 4, 4, 5, 5, 6, 6, 7, 8, 8, 9, 10], median 6, no
 game at level 1; vs unfair median 8. Same band as st1_v8 at its iteration 10 (median 4.5 to 6). Ended at 12 as
 planned (28 min); the denies test st2_dn started 17:09.
+
+## 2026-11-05 denies were impossible: the Lua attack resolver only searched enemy creeps
+
+While the first denies run (st2_dn, deny weight 0.15) sat at 0 denies for three waves, a check of the action path
+found the cause: `dotasim/env/lua/core.lua` `find_unit` searched `GetNearbyCreeps(FIND_RADIUS, true)`, whose
+second argument means enemies only, so an attack order naming an allied creep never found its unit and was
+counted as a `lua_mismatch`. The human demos deny in 32% of their attack labels (5,165 of 16,276 attack labels
+in the v4 cache target an allied creep under half hp), so every clone learned the deny label, and every eval of
+every policy has shown 0 denies, because the order could not execute. Fix (commit 1fa256c): the allied creep list
+is searched too; a deny is then an ordinary attack order on an allied creep under half hp, which the engine
+accepts. The three-wave run is kept as runs/st2_dn_nodeny; st2_dn restarted on the fixed Lua at 17:20
+(`scripts/run_night_1105b.sh`: st2_dn, then stage 3 self-play as st3_a and st3_b). The first test of the fix is
+whether `mean_denies` leaves zero in the training waves and `lua_mismatch` drops.
