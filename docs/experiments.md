@@ -880,3 +880,11 @@ understated its passive one; on 48 fresh games it is two last hits ahead of st2_
 Stage-2 policy: runs/st2_d4b/policy.pt (st1_v8d + 60 vs medium + 60 vs hard + 28 + 60 vs unfair = 448 iterations
 from bc_v4). Score so far: 19 last hits in five minutes against either bot, where the bots take 20 to 24 and the
 human reference is 30 to 38; denies still 0.
+
+## 2026-11-05 st1_abl: lambda alone suffices
+
+bc_v4, `--lam 0.995`, the integer observer level (`DOTASIM_XP_LEVEL=0`), 12 iterations, watchdog on
+(`scripts/run_night_1105.sh`). Waves 1 to 8: 6.25, 4.12, 7.12, 4.0, 5.62, 5.12, 8.38, 6.25, return 0.31 to 0.73,
+entropy 0.48 to 0.53. Through the four-update window where every lambda 0.95 run from this clone fell to zero.
+So the credit horizon is sufficient as well as necessary; the fractional level is a refinement, not a rescue.
+Score from bc_v4: lambda 0.995 survives 3 of 3 (st1_v8, st1_v8r, st1_abl), lambda 0.95 0 of 5.
