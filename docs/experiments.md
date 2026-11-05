@@ -907,3 +907,13 @@ whether `mean_denies` leaves zero in the training waves and `lua_mismatch` drops
 Stopped by the user at 17:19 before the restarted st2_dn had completed a wave (the empty run directory was
 removed). Resume: `scripts/run_night_1105b.sh` as is (st2_dn vs unfair with the deny weight 0.15 on the fixed
 Lua, then stage 3 self-play).
+
+## 2026-11-05 st2_dn after the Lua fix: orders resolve, denies begin
+
+Restarted 18:21 (st2_d4b + 60 vs unfair, deny weight 0.15, `scripts/run_night_1105b.sh`). Offline, both bc_v4 and
+st2_d4b put the attack target on an allied creep under half hp in about 30% of their greedy attack decisions on
+a recorded game (bc_v4 110 of 327, st2_d4b 107 of 356), and the recorded players deny 13 to 18 times per game, so
+the intent was always there. Live, the server's Lua counters now read `mismatch=0` (previously 22 to 151 per
+game): the allied orders resolve. Waves 1 to 4: last hits 19.38, 16.12, 19.25, 18.12; denies 0, 0, 0, 0.12 (the
+first deny ever recorded on this harness). The rate is low because deny timing never had a gradient; the 0.15
+weight now acts on a real signal.
