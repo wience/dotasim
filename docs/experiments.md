@@ -983,3 +983,14 @@ eval, deny weight run), st3_a (18.5/18.5, self-play, 0 deaths). The bots take 20
 players 30 to 38 with 13 to 18 denies. Open items, in the order they are worth doing: hold attack orders until
 they land (denies, and probably last hits too); more games per update; a clone that has seen the map edge; the
 dead v4 feature column 18.
+
+## 2026-11-06 attack hold in the Lua, and the night chain
+
+`core.lua` now holds a move order that arrives while an attack ordered within the last attack point (0.5 s for
+Shadow Fiend, read from the bot, plus 0.15 s) is still winding up and its target is alive; a new attack order is
+never held; `LUASTAT` gains `held=`. Probe (`scripts/probe_deny.py 2 300 alt`, a move order after every attack):
+held 82 to 83 per game, denies 1 and 2, mismatch 1, no Lua errors; the plain probe (no moves) denies 2 and 1 with
+held 0. The scripted hero dives and dies in every probe game, so these are mechanism checks, not rates. Night chain
+(`scripts/run_night_1106.sh`): st2_hold = st2_d4b + 60 vs unfair with the deny weight 0.15 on the new Lua (the
+direct comparison is st2_dn2, same settings without the hold: denies 0.1 per game, evals 18 to 22); st2_hold2 =
+60 more; st3_c = self-play from st2_hold2, 60 iterations. About 9.5 hours.

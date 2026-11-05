@@ -56,12 +56,23 @@ end
 local function act(st, a)
     local bot = st.bot
     if a.kind == "move" then
+        -- Hold a move that arrives while an attack ordered in the last attack point is still winding up: the next
+        -- decision (five frames later, usually a move) used to cancel the swing before it landed, so a deny or last
+        -- hit ordered at the right moment never connected (2026-11-06). The hold ends at the attack point or when
+        -- the target is gone; a new attack order is never held.
+        local tgt = bot:GetAttackTarget()
+        if st.hold_until ~= nil and DotaTime() < st.hold_until and tgt ~= nil and tgt:IsAlive() then
+            st.held = (st.held or 0) + 1
+            return
+        end
         bot:Action_MoveToLocation(Vector(a.x, a.y, 0))
         st.exec = st.exec + 1
     elseif a.kind == "attack" then
         local u = find_unit(bot, a.name or "", a.x or 0, a.y or 0)
         if u then
             bot:Action_AttackUnit(u, false)
+            local ap = safe(bot, "GetAttackPoint")
+            st.hold_until = DotaTime() + ((ap > 0 and ap < 2) and ap or 0.5) + 0.15
             st.exec = st.exec + 1
         else
             st.mismatch = st.mismatch + 1
@@ -120,8 +131,8 @@ local function step(st)
         st.token, want, safe(bot, "GetLastHits"), safe(bot, "GetDenies"), safe(bot, "GetGold"),
         safe(bot, "GetXP"), safe(bot, "GetLevel"), st.timeouts, st.mismatch))
     if st.waits % 50 == 0 then
-        print(string.format("LUASTAT token=%s waits=%d exec=%d timeouts=%d mismatch=%d",
-            st.token, st.waits, st.exec, st.timeouts, st.mismatch))
+        print(string.format("LUASTAT token=%s waits=%d exec=%d timeouts=%d mismatch=%d held=%d",
+            st.token, st.waits, st.exec, st.timeouts, st.mismatch, st.held or 0))
     end
 end
 
