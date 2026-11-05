@@ -969,3 +969,17 @@ entropy 0.36 to 0.39. Eval at 20 vs passive median 17.5 (0 deaths), vs unfair 14
 [12, 15, 15, 15, 17, 18, 19, 20, 20, 21, 21, 24], median 18.5, 1 death; vs unfair [15, 16, 16, 16, 16, 17, 17,
 19, 20, 20, 21, 22], median 17, 0 deaths. Self-play is holding the stage-2 band in the 5-minute evals, not yet
 raising it.
+Iterations 40 to 60 (end, 5 h 10 min): self-play waves 52 to 57, Valve waves 32 to 41 over 10 minutes, entropy
+0.36 to 0.39. Eval at 40 vs passive median 18.5 / unfair 19, 0 deaths in 24; at 50 vs passive 19 / unfair 17;
+at 60 vs passive [13, 13, 15, 17, 18, 18, 19, 19, 19, 20, 20, 21], median 18.5, 0 deaths; vs unfair [13, 14, 14,
+15, 17, 18, 19, 19, 19, 21, 24, 30], median 18.5, 0 deaths, one game at 30. Sixty iterations of self-play held
+the stage-2 band (18 to 19 on both bots) with fewer deaths and no collapse, and did not raise it. st3_b (st3_a
+continued) was stopped by the user at iteration 4 (waves 52 to 55) at 02:33 to play; resume from
+runs/st3_b/policy.pt or runs/st3_a/policy.pt only on their word.
+
+Standing of the project, 2026-11-06 02:35. Policies to choose from, all at 18 to 19 median last hits in five
+minutes on 24-game tests or last evals: st2_d4b (stage 2, 19/19 on 24 games each), st2_dn2 (19/19 at its last
+eval, deny weight run), st3_a (18.5/18.5, self-play, 0 deaths). The bots take 20 to 24; the recorded reference
+players 30 to 38 with 13 to 18 denies. Open items, in the order they are worth doing: hold attack orders until
+they land (denies, and probably last hits too); more games per update; a clone that has seen the map edge; the
+dead v4 feature column 18.
