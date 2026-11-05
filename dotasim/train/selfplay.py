@@ -37,6 +37,7 @@ class SelfPlayConfig:
     instances: int = 12
     iterations: int = 150
     cap_s: float = 600
+    eval_cap_s: float = 0   # 0: min(cap_s, 600); set it to keep evals at 300 s when training plays 600 s games
     frames: int = 5
     difficulty: int = 4
     eval_every: int = 10
@@ -275,7 +276,7 @@ async def train_selfplay(cfg: SelfPlayConfig) -> dict:
                 try:
                     await wait_servers_exit()   # eval servers must not launch into the exiting rollout servers' logs
                     res = await evaluate(cfg.out / "policy.pt", cfg.eval_games, min(cfg.eval_games, cfg.instances), diff,
-                                         min(cfg.cap_s, 600), cfg.out / f"eval_it{it + 1:04d}_{name}", dota_dir=cfg.dota_dir, greedy=False)
+                                         cfg.eval_cap_s or min(cfg.cap_s, 600), cfg.out / f"eval_it{it + 1:04d}_{name}", dota_dir=cfg.dota_dir, greedy=False)
                 except Exception as e:  # noqa: BLE001
                     last_eval[f"error_{name}"] = str(e)
                     continue
@@ -350,6 +351,7 @@ def main(argv=None):
     p.add_argument("--instances", type=int, default=12)
     p.add_argument("--iterations", type=int, default=150)
     p.add_argument("--cap", type=float, default=600)
+    p.add_argument("--eval-cap", type=float, default=0, help="eval game length in s (0: min(cap, 600)); 300 keeps evals comparable across stages")
     p.add_argument("--eval-every", type=int, default=10)
     p.add_argument("--eval-games", type=int, default=6)
     p.add_argument("--epochs", type=int, default=2)
@@ -365,7 +367,7 @@ def main(argv=None):
     p.add_argument("--difficulty", type=int, default=4, help="Valve bot difficulty for Valve waves: 0 passive ... 4 unfair")
     p.add_argument("--overlap", action="store_true", help="GPU update runs while the next wave plays (needs --learner-python)")
     a = p.parse_args(argv)
-    cfg = SelfPlayConfig(init=Path(a.init), out=Path(a.out), instances=a.instances, iterations=a.iterations, cap_s=a.cap,
+    cfg = SelfPlayConfig(init=Path(a.init), out=Path(a.out), instances=a.instances, iterations=a.iterations, cap_s=a.cap, eval_cap_s=a.eval_cap,
                          eval_every=a.eval_every, eval_games=a.eval_games, ppo=PPOConfig(lr=a.lr, epochs=a.epochs, kl_coef=a.kl_coef, value_warmup=a.value_warmup, lam=a.lam, ent_coef=a.ent_coef), device=a.device,
                          learner_python=(str(Path(a.learner_python).expanduser()) if a.learner_python else None),
                          p_pool=a.p_pool, p_valve=a.p_valve, difficulty=a.difficulty, overlap=a.overlap)
