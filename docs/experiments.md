@@ -953,3 +953,14 @@ players whose orders were held. Last hits survive this because the same creep ge
 Worth a targeted fix later (hold an attack order until the attack lands, or an "attack and wait" action); not a
 reward problem. Last-hit side effect of the run: evals held at 18 to 22 with 0 to 2 deaths, the same band as
 st2_d4b. Stage 3 self-play (st3_a) starts from st2_d4b next.
+
+## 2026-11-05 st3_a: stage 3 self-play, first 18 iterations
+
+From st2_d4b: 60% of waves against itself, 20% against pool checkpoints, 20% against the unfair bot; 10-minute
+games, evals at 5 minutes (`--eval-cap 300`), lambda 0.995, watchdog. Self-play waves 53.6 to 57.3 last hits
+over 10 minutes (all games to the cap), pool waves 54.8 to 55.5, unfair-bot waves 31.8 to 42.5 with 1 to 4 of 8
+games lost early; denies 0.06 to 0.38 per game; entropy 0.34 to 0.38. Eval at 10 vs passive [14, 15, 15, 16, 16,
+17, 17, 18, 19, 19, 19, 21], median 17, 2 deaths; vs unfair [13, 14, 14, 17, 18, 19, 19, 19, 21, 21, 23, 25],
+median 19, 1 death. No sign of the mutual-idling collapse that ended every self-play run before the canonical
+frame fix. The run died at iteration 18 when the Claude session restarted and took its terminal tab (and the
+WSL session under it) down; resumed as st3_a2 from runs/st3_a/policy.pt (`scripts/run_night_1105d.sh`).
