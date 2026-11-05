@@ -870,3 +870,13 @@ Iteration 60 (end, 2 h 7 min): decile wave means 18.2, 17.9, 17.8, 16.6, 17.0, 1
 18, 19, 19, 23], median 16, 3 deaths. Sixty more iterations against the unfair bot gained nothing over st2_d4b:
 the waves went down a point and the evals swung 14.5 to 19.5. Next: fresh 24-game evals of st2_d4b and st2_d4c
 (`scripts/eval_pair.sh`) to pick the stage-2 policy on more than one 12-game draw.
+
+## 2026-11-05 fresh 24-game evals: st2_d4b is the stage-2 policy
+
+`scripts/eval_pair.sh`, 24 games per cell, half on each side (runs/evalx_*). st2_d4b: vs passive median 19.0
+(10 to 25, 4 deaths), vs unfair median 19.0 (13 to 26, 2 deaths). st2_d4c: vs passive median 17.0 (12 to 25, 3
+deaths), vs unfair median 17.0 (9 to 25, 7 deaths). The 12-game evals overstated st2_d4b's unfair figure (21) and
+understated its passive one; on 48 fresh games it is two last hits ahead of st2_d4c on both bots with fewer deaths.
+Stage-2 policy: runs/st2_d4b/policy.pt (st1_v8d + 60 vs medium + 60 vs hard + 28 + 60 vs unfair = 448 iterations
+from bc_v4). Score so far: 19 last hits in five minutes against either bot, where the bots take 20 to 24 and the
+human reference is 30 to 38; denies still 0.
