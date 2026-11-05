@@ -964,3 +964,8 @@ games lost early; denies 0.06 to 0.38 per game; entropy 0.34 to 0.38. Eval at 10
 median 19, 1 death. No sign of the mutual-idling collapse that ended every self-play run before the canonical
 frame fix. (A process check after a Claude session restart wrongly reported the run dead at iteration 18; the
 chain, trainer and publisher were alive and the servers were between waves. Nothing was relaunched.)
+Iterations 20 and 30: self-play waves 55 to 56, Valve waves 33 to 35 over 10 minutes with 1 to 3 of 8 lost early,
+entropy 0.36 to 0.39. Eval at 20 vs passive median 17.5 (0 deaths), vs unfair 14.5 (3 deaths); at 30 vs passive
+[12, 15, 15, 15, 17, 18, 19, 20, 20, 21, 21, 24], median 18.5, 1 death; vs unfair [15, 16, 16, 16, 16, 17, 17,
+19, 20, 20, 21, 22], median 17, 0 deaths. Self-play is holding the stage-2 band in the 5-minute evals, not yet
+raising it.
