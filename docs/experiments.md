@@ -930,3 +930,7 @@ Iteration 10 (cumulative 20 with the weight): wave 5 at 23.12, the highest train
 18.5; denies 0 to 0.25 per game in the waves. Eval vs passive [12, 16, 18, 18, 19, 20, 21, 21, 21, 23, 24, 27],
 median 20.5, 0 deaths, one game with a deny; vs unfair [15, 17, 18, 18, 19, 20, 21, 21, 23, 24, 25, 26], median
 21, 1 death, one game with a deny. Best 12-game evals so far on both bots; denies still near zero.
+Iteration 20: wave 20 18.38 with 0.38 denies per game (the highest wave deny rate so far). Eval vs passive [13, 16,
+17, 18, 18, 18, 18, 19, 19, 21, 23, 24], median 18, 1 death, two games with a deny; vs unfair [15, 15, 18, 19, 20,
+20, 22, 22, 22, 23, 25, 25], median 22, 2 deaths, one game with a deny. Median 22 vs unfair matches the unfair
+bot's own median in the same games.
