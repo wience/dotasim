@@ -888,3 +888,6 @@ bc_v4, `--lam 0.995`, the integer observer level (`DOTASIM_XP_LEVEL=0`), 12 iter
 entropy 0.48 to 0.53. Through the four-update window where every lambda 0.95 run from this clone fell to zero.
 So the credit horizon is sufficient as well as necessary; the fractional level is a refinement, not a rescue.
 Score from bc_v4: lambda 0.995 survives 3 of 3 (st1_v8, st1_v8r, st1_abl), lambda 0.95 0 of 5.
+Waves 9 to 12: 8.38, 8.88, 7.75, 7.62. Eval at 10 vs passive [3, 4, 4, 5, 5, 6, 6, 7, 8, 8, 9, 10], median 6, no
+game at level 1; vs unfair median 8. Same band as st1_v8 at its iteration 10 (median 4.5 to 6). Ended at 12 as
+planned (28 min); the denies test st2_dn started 17:09.
