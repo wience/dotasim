@@ -941,3 +941,15 @@ three times the deny weight, denies run about 0.3 per game: the weight is not th
 has to be issued and held on an allied creep in the half-second before an enemy creep kills it, and the policy's
 decisions are five frames apart with a move label most of the time; the deny timing has to be learned from a
 reward that arrives once every few games.
+Iteration 60 (end): decile wave means 19.0, 19.4, 18.4, 18.3, 19.9, 18.8; denies per game per decile 0.02, 0.09,
+0.10, 0.17, 0.09, 0.05. Eval at 50 vs passive median 19 (0 deaths), vs unfair 17.5; at 60 vs passive [15, 16, 17,
+18, 19, 19, 19, 20, 20, 22, 22, 23], median 19, 0 deaths, no game under 15; vs unfair [16, 17, 17, 18, 18, 18,
+19, 19, 19, 19, 19, 20], median 19, 2 deaths, 0 denies. Verdict on the deny weight: 70 iterations at 0.15 left
+denies at about 0.1 per game. Denies execute (probe: 3 and 1 per game for a scripted hero), the policy issues the
+order in a third of its attack decisions, but the deny itself almost never lands. The remaining suspect is the
+decision cadence: five frames per decision and a move label most of the time means an attack order on an allied
+creep is cancelled by the next move before the attack lands, and the clone's deny timing was learned from
+players whose orders were held. Last hits survive this because the same creep gets ordered again and again.
+Worth a targeted fix later (hold an attack order until the attack lands, or an "attack and wait" action); not a
+reward problem. Last-hit side effect of the run: evals held at 18 to 22 with 0 to 2 deaths, the same band as
+st2_d4b. Stage 3 self-play (st3_a) starts from st2_d4b next.
