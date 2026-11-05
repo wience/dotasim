@@ -852,3 +852,9 @@ Iteration 60 (end, 2 h 8 min): decile wave means 18.8, 18.8, 18.0, 16.7, 18.6, 1
 17, 21, 21, 21, 21, 22, 23, 25, 25, 27], median 21, 0 deaths, the unfair bot at 11 to 25 (median 22) in the same
 games. First eval above 20 against the unfair bot, and within one last hit of the unfair bot's own median.
 Continues as st2_d4c (60 more vs unfair).
+
+## 2026-11-05 st2_d4c: st2_d4b continued vs the unfair bot
+
+Iteration 10: wave 10 at 15.88, entropy 0.35 (the lowest since stage 1, drifting down through the unfair stages).
+Eval vs passive [11, 12, 14, 14, 15, 16, 16, 18, 23, 23, 23, 25], median 16, 2 deaths; vs unfair [10, 16, 17, 17,
+17, 19, 19, 20, 20, 21, 23, 25], median 19, 1 death.
