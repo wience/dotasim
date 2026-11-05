@@ -5,7 +5,7 @@ import sys
 from pathlib import Path
 
 RUNS = ["st1_v2", "st1_v2b", "st1_v3", "st1_v4", "st1_v5", "st1_v5w", "st1_v6", "st1_v2c", "st1_v7", "st1_v8",
-        "st1_v8b", "st1_v8r", "st1_v8c", "st1_v8d", "st2_d2", "st2_d3", "st2_d4", "st2_d4b", "st2_d4c"]
+        "st1_v8b", "st1_v8r", "st1_v8c", "st1_v8d", "st2_d2", "st2_d3", "st2_d4", "st2_d4b", "st2_d4c", "st1_abl", "st2_dn", "st2_dn2", "st2_hold", "st2_hold2", "st3_a", "st3_b", "st3_c"]
 KEEP = ("iteration", "mean_last_hits", "mean_return", "entropy", "kl_anchor", "approx_kl", "mean_denies")
 
 
