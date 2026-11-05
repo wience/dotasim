@@ -934,3 +934,10 @@ Iteration 20: wave 20 18.38 with 0.38 denies per game (the highest wave deny rat
 17, 18, 18, 18, 18, 19, 19, 21, 23, 24], median 18, 1 death, two games with a deny; vs unfair [15, 15, 18, 19, 20,
 20, 22, 22, 22, 23, 25, 25], median 22, 2 deaths, one game with a deny. Median 22 vs unfair matches the unfair
 bot's own median in the same games.
+Iterations 30 and 40: waves 16.62 and 17.88, denies 0 to 0.38 per game. Eval at 30 vs passive median 18.5 (two
+games with a deny), vs unfair 19.5 (4 deaths); at 40 vs passive [14, 16, 16, 16, 17, 18, 19, 19, 22, 23, 23, 23],
+median 18.5, 0 deaths, three games with denies (1, 1, 2); vs unfair median 21, one deny. After 40 iterations at
+three times the deny weight, denies run about 0.3 per game: the weight is not the bottleneck. The attack order
+has to be issued and held on an allied creep in the half-second before an enemy creep kills it, and the policy's
+decisions are five frames apart with a move label most of the time; the deny timing has to be learned from a
+reward that arrives once every few games.
