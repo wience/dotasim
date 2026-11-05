@@ -962,5 +962,5 @@ over 10 minutes (all games to the cap), pool waves 54.8 to 55.5, unfair-bot wave
 games lost early; denies 0.06 to 0.38 per game; entropy 0.34 to 0.38. Eval at 10 vs passive [14, 15, 15, 16, 16,
 17, 17, 18, 19, 19, 19, 21], median 17, 2 deaths; vs unfair [13, 14, 14, 17, 18, 19, 19, 19, 21, 21, 23, 25],
 median 19, 1 death. No sign of the mutual-idling collapse that ended every self-play run before the canonical
-frame fix. The run died at iteration 18 when the Claude session restarted and took its terminal tab (and the
-WSL session under it) down; resumed as st3_a2 from runs/st3_a/policy.pt (`scripts/run_night_1105d.sh`).
+frame fix. (A process check after a Claude session restart wrongly reported the run dead at iteration 18; the
+chain, trainer and publisher were alive and the servers were between waves. Nothing was relaunched.)
