@@ -864,3 +864,9 @@ entropy 0.35 to 0.38, wave 30 14.88. Eval at 20 vs passive median 16, vs unfair 
 18], median 14.5, 0 deaths. Three evals in a row below st2_d4b's final (21 vs unfair) while the training waves vs
 the same bot sit at 15 to 19: either the 21 was a high draw or the policy is drifting. Plan: when this run ends,
 re-evaluate st2_d4b and st2_d4c's final checkpoints on fresh games before choosing the stage-2 policy.
+Iteration 60 (end, 2 h 7 min): decile wave means 18.2, 17.9, 17.8, 16.6, 17.0, 17.1 (down from st2_d4b's 18 to
+19), entropy 0.35. Eval at 40 vs passive 18.5 / unfair 16; at 50 vs passive 19 / unfair 19.5; at 60 vs passive
+[11, 15, 16, 18, 19, 19, 20, 20, 20, 22, 22, 23], median 19.5, 1 death; vs unfair [11, 11, 14, 14, 15, 16, 16, 17,
+18, 19, 19, 23], median 16, 3 deaths. Sixty more iterations against the unfair bot gained nothing over st2_d4b:
+the waves went down a point and the evals swung 14.5 to 19.5. Next: fresh 24-game evals of st2_d4b and st2_d4c
+(`scripts/eval_pair.sh`) to pick the stage-2 policy on more than one 12-game draw.
