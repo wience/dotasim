@@ -994,3 +994,15 @@ held 0. The scripted hero dives and dies in every probe game, so these are mecha
 (`scripts/run_night_1106.sh`): st2_hold = st2_d4b + 60 vs unfair with the deny weight 0.15 on the new Lua (the
 direct comparison is st2_dn2, same settings without the hold: denies 0.1 per game, evals 18 to 22); st2_hold2 =
 60 more; st3_c = self-play from st2_hold2, 60 iterations. About 9.5 hours.
+
+## 2026-11-06 st2_hold and st2_hold2: the attack hold did not move denies
+
+st2_hold (st2_d4b + 60 vs unfair, deny weight 0.15, attack-hold Lua): decile wave means 18.6, 18.8, 18.1, 18.8,
+18.2, 18.2; denies per game per decile 0.10, 0.01, 0.01, 0.01, 0.04, 0.06; entropy 0.41. Evals (median vs passive /
+unfair): 19.5/18, 18.5/19, 17.5/19.5, 21/21.5, 17.5/19, 20/17; denies 0 to 3 per 12 games. st2_hold2 (continued,
+stopped by the user at iteration 24 at 15:31): deciles 18.7, 19.2, 20.1; evals 21/19.5 (1 death in 24) and
+20/20.5 (2 deaths). Same band as st2_dn2 without the hold (18 to 22, denies about 0.1 per game). Holding the
+swing changes nothing measurable, so the deny bottleneck is not the move cancelling the attack either: the
+remaining candidates are target choice (which allied creep, at what hp) and the reward being too sparse to shape
+timing at 8 games per update. Stage 3 (st3_c) did not start. Policies at the top of the band: st2_hold2
+iteration 24 (runs/st2_hold2/policy.pt, 20/20.5 on its last eval), st2_d4b (19/19 on 24 games each).
