@@ -10,7 +10,7 @@ from dotasim.env.worldstate import Hero, WorldState
 from dotasim.model.heroes import ACTIVE_IDS
 
 K = 48
-UNIT_DIM = 19   # 16: incoming dps from units attacking this one, 17: attack projectiles in flight at it, 18: it attacks me
+UNIT_DIM = 19   # 16: incoming dps from units attacking this one, 17: attack projectiles in flight at it, 18: deniable (was 'it attacks me', always 0)
 HERO_DIM = 25   # 24: own attack readiness (v4, last-hit timing)
 N_TYPES = 7   # none, move, attack, cast x4
 KINDS = ("hero", "creep", "tower", "other")
@@ -77,7 +77,10 @@ def featurize(ws: WorldState, team: int) -> Features:
         units[i, 15] = float(u.alive and u.team != team and 0 < u.hp <= me.attack_damage)
         units[i, 16] = min(dps.get(u.handle, 0.0), 300.0) / 100.0
         units[i, 17] = min(u.incoming_attacks, 3) / 3.0
-        units[i, 18] = float(u.attack_target_handle == me.handle and u is not me)
+        # 18: deniable, the allied twin of 15. Until 2026-11-29 it was 'it attacks me', dead because the own hero's
+        # handle never matched (always 0), so checkpoints carry untrained weights here; scripts/deny_init.py copies 15's.
+        units[i, 18] = float(u.alive and u.team == team and u.kind == "creep" and 0 < u.hp <= me.attack_damage
+                             and u.hp_max and u.hp < 0.5 * u.hp_max)
         mask[i] = True
         handles[i] = u.handle
 

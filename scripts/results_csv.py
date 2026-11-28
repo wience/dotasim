@@ -14,7 +14,8 @@ NOTES = {"st1_v2": "v3 clone, first run that did not collapse", "st1_v2b": "st1_
          "st1_v8c": "st1_v8b continued", "st1_v8d": "st1_v8c continued",
          "st2_d2": "stage 2: vs medium bot", "st2_d3": "stage 2: vs hard bot", "st2_d4": "stage 2: vs unfair bot (stopped by hand at 28)", "st2_d4b": "st2_d4 continued vs unfair", "st2_d4c": "st2_d4b continued vs unfair",
          "st1_abl": "lambda alone (integer level), 12 it", "st2_dn": "deny weight 0.15, Lua fix", "st2_dn2": "deny weight 0.15, continued",
-         "st2_hold": "attack hold + deny weight 0.15", "st2_hold2": "st2_hold continued", "st3_a": "stage 3 self-play", "st3_b": "st3_a continued (stopped at 4)", "st3_c": "self-play from st2_hold2"}
+         "st2_hold": "attack hold + deny weight 0.15", "st2_hold2": "st2_hold continued", "st3_a": "stage 3 self-play", "st3_b": "st3_a continued (stopped at 4)", "st3_c": "self-play from st2_hold2",
+         "st2_deny": "deny feature + distilled denies, weight 0.15", "st2_deny2": "st2_deny continued", "st3_d": "self-play from st2_deny2"}
 
 if __name__ == "__main__":
     out = Path(sys.argv[1]); out.mkdir(parents=True, exist_ok=True)

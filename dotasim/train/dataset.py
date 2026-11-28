@@ -13,7 +13,7 @@ from dotasim.model.features import featurize
 from dotasim.model.labels import LOOKAHEAD, label
 
 WINDOW = 32
-LABELS_VERSION = 4   # bumps the feature cache when label() or featurize() changes (3: Dire canonical frame, 4: timing features)
+LABELS_VERSION = 5   # bumps the feature cache when label() or featurize() changes (3: Dire canonical frame, 4: timing features, 5: unit feature 18 = deniable)
 KEYS = ("units", "unit_mask", "hero", "type_mask", "y_type", "y_dir", "y_dist", "y_target")
 
 

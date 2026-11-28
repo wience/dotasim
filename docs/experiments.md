@@ -1006,3 +1006,32 @@ swing changes nothing measurable, so the deny bottleneck is not the move cancell
 remaining candidates are target choice (which allied creep, at what hp) and the reward being too sparse to shape
 timing at 8 games per update. Stage 3 (st3_c) did not start. Policies at the top of the band: st2_hold2
 iteration 24 (runs/st2_hold2/policy.pt, 20/20.5 on its last eval), st2_d4b (19/19 on 24 games each).
+
+## 2026-11-29 denies: the policy never chose them; a deniable feature and a distilled deny
+
+`scripts/probe_targets.py` splits a checkpoint's target-pointer mass on every decision of 8 sampled games vs the
+unfair bot. st2_hold2: a deniable allied creep (under half hp, hp at most the hero's attack damage) is present on
+5.5% of decisions; there the policy attacks with probability 0.14 and points at the deniable creep 0.12 of that,
+about 1.7% per decision, against 0.93 x 0.95 when a last hit is available. bc_v4 is no better (0.08 x 0.27, 2.2%),
+so RL did not erase denying: the clone never learned it, and at about 2 sampled attempts a game PPO cannot find it.
+Mass on targets the game refuses (allied creeps at half hp or more, the own hero) is 0.0002, so target masking
+would change nothing. Ceiling (`force=1`: the same policy, but every deniable creep within 900 is attacked):
+7.75 denies and 20.6 last hits a game (8 games), so timing and execution are fine and denying costs no last hits.
+Caveat: this and every probe below ran after the feature change, so st2_hold2's untrained column-18 weights were live.
+
+Changes. Unit feature 18 ('it attacks me', always 0 since v4 because the own hero's handle never matched) is now
+'deniable', the allied twin of feature 15; LABELS_VERSION 5 (the v4 BC cache stored zeros there). Every checkpoint
+from before today has untrained weights on column 18, so it no longer behaves exactly as it was trained (as an
+eval or pool opponent); `scripts/deny_init.py` copies feature 15's input weights into 18. runs/dn_init =
+st2_hold2 + that copy: 0.125 denies, 19.1 last hits (8 games), deny probability 2.6% per decision, barely moved.
+`scripts/deny_distill.py`: 16 games with the forced deny (37,233 decisions, 1,752 with a deny target), then 400
+Adam steps of cross-entropy to (attack, the lowest deniable creep within 900) on deny decisions plus 5 x KL to the
+original on all others (final p(deny | deny state) 0.997, KL 0.002). runs/dn_distill unforced: **7.4 denies** and
+17.1 last hits a game (8 games); on deny decisions attack 0.95 x target 0.97; when a last hit is available the
+lasthit target share fell 0.99 -> 0.91. Whether the 2 last hits are a real cost is open (8 games); the night
+chain starts with 24-game evals of dn_distill and dn_init.
+
+Night chain `scripts/run_night_1129.sh`: evals; st2_deny = dn_distill + 60 vs unfair, deny weight 0.15 (compare
+st2_hold, st2_dn2); st2_deny2 = +60; st3_d = self-play from st2_deny2, 60. The question is whether PPO keeps
+the denies. tests/test_ppo_integration.py::test_full_size_update_budget fails on its hardcoded v3 dimensions
+(16/24), stale since v4; untouched.

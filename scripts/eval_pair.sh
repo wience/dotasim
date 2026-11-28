@@ -12,7 +12,7 @@ for pair in "$1 $2" "$3 $4"; do
     say "=== evalx $name vs $tag: $ck"
     python -m dotasim.eval.eval --checkpoint "$ck" --games 24 --instances 8 --difficulty $d --cap 300 --out "runs/evalx_${name}_${tag}" > "runs/evalx_${name}_${tag}.log" 2>&1
     pkill -9 dota2; sleep 8
-    say "evalx $name vs $tag: $(python -c "import json,statistics;g=json.load(open('runs/evalx_${name}_${tag}/eval.json'))['games'];l=sorted(x['last_hits'] for x in g);print('median',statistics.median(l),'games',l,'deaths',sum(x['deaths'] for x in g))")"
+    say "evalx $name vs $tag: $(python -c "import json,statistics;g=json.load(open('runs/evalx_${name}_${tag}/eval.json'))['games'];l=sorted(x['last_hits'] for x in g);print('median',statistics.median(l),'games',l,'deaths',sum(x['deaths'] for x in g),'denies median',statistics.median(x['denies'] for x in g))")"
   done
 done
 say "=== evalx done"
