@@ -1058,3 +1058,22 @@ last hit is available the policy attacks with p 0.955 and points at the last-hit
 moment buys about 2 last hits (8 games, could be partly noise), not the 10+ to human level. A last-hittable creep is
 in reach on only ~4% of decisions: the cap is how many chances the hero gets (position, wave state, the bot's denies
 and kills), not taking them. Distilling last-hit timing would gain at most ~2.
+
+## 2026-11-30 where the enemy creeps die
+
+`scripts/probe_targets.py` now logs a creep-death ledger: a creep alive at one decision and gone at the next died,
+unless it left above half hp (out of vision, `vision`, which also counts the same creep leaving and returning).
+Our and the bot's last-hit/deny counter gains are matched to deaths of that side within 1.5 s (the counters lag the
+death by a tick or more; matching per tick put 28 of 19 last hits under 'stolen'). The bot's attack target is
+never visible (attack_target_handle 0 on the enemy hero), so 'stolen' = our hero was attacking it at the previous
+decision, no counter claimed it: an allied creep (or tower) landed the kill. st2_deny2, 8 games vs unfair, per game:
+
+Enemy creeps (~37 deaths): ours 19.0, stolen by our own creeps while we were attacking 11.4, bot denies 4.4,
+creeps near (<900) 1.9, far 0.25. Our creeps (~37): bot last hits 16.75, our denies 6.0, failed deny attempts
+(we were attacking, enemy creeps killed it) 8.0, near 6.0, far 0.5.
+
+So the hero is next to almost every death (2 of 37 happen without it): position is not the cap, conversion is.
+11 a game are lost to our own creeps' last blow while our attack is on the creep (too late, or a hit that left it
+low and the creeps finished it; the ledger cannot tell which), 4 to bot denies. The naive scripted timer
+(lh=0/0.5) recovered 2 of them. Next: an oracle that predicts when our hit lands (attack point + projectile flight
++ damage already in flight) to see whether the 11 are recoverable; if yes, distill it like the denies.

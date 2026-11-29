@@ -28,6 +28,56 @@ S = defaultdict(float)
 FORCE = float(next((x.split('=')[1] for x in sys.argv if x.startswith('force=')), 0))   # force=K: attack allied creeps under half hp with hp <= K x my damage
 LH = next((float(x.split('=')[1]) for x in sys.argv if x.startswith('lh=')), None)   # lead time in seconds
 GAMES = []   # one dict per env instance: final last hits / denies seen
+DEATHS = defaultdict(float)   # (enemy|ally creep, cause) -> count over all games
+
+
+def ledger(self, ws, team, me):
+    """Creep-death events for the breakdown (matched in settle()). A creep alive at the previous decision and gone
+    (or dead) now has died, unless it left at over half hp (out of vision). Counter gains (our last hits, denies) are
+    logged with their time: they lag the death by a tick or more, so they are matched afterwards."""
+    lh, dn = max(me.last_hits, 0), max(me.denies, 0)
+    t = ws.game_time
+    foe = next((u for u in ws.units if u.kind == "hero" and u.team != team), None)
+    blh, bdn = (max(getattr(foe, "last_hits", -1), 0), max(getattr(foe, "denies", -1), 0)) if foe else (self.prev_blh, self.prev_bdn)
+    if self.prev:
+        self.gains += ([(t, "enemy", "mine")] * max(lh - self.prev_lh, 0) + [(t, "ally", "mine")] * max(dn - self.prev_dn, 0)
+                       + [(t, "ally", "bot")] * max(blh - self.prev_blh, 0) + [(t, "enemy", "bot")] * max(bdn - self.prev_bdn, 0))
+    self.prev_blh, self.prev_bdn = blh, bdn
+    cur, hit_by = {}, defaultdict(set)
+    for u in ws.units:
+        if u.alive and u.attack_target_handle and u.kind == "hero":
+            hit_by[u.attack_target_handle].add("me" if u.team == team else "bot")
+            if u.team != team:
+                S["bot_target_visible"] += 1
+    for u in ws.units:
+        if u.alive and u.kind == "creep":
+            cur[u.handle] = (u, math.hypot(u.x - me.x, u.y - me.y), hit_by[u.handle])
+    for h, (u, d, hb) in self.prev.items():
+        if h not in cur:
+            frac = u.hp / u.hp_max if u.hp_max else 0.0
+            self.deaths.append((t, "enemy" if u.team != team else "ally", frac, d, hb))
+    self.prev, self.prev_lh, self.prev_dn = cur, lh, dn
+
+
+def settle(deaths, gains):
+    """Match each counter gain to the nearest unmatched death of that side within 1.5 s (prefer ones our hero was
+    hitting; ours first, then the bot's), then classify the rest: vision (left over half hp), stolen (our hero
+    hitting it, no credit), creeps_near / creeps_far (< 900 from our hero)."""
+    used = set()
+    for t, side, who in sorted(gains, key=lambda g: g[2] != "mine"):
+        c = [((("me" not in hb) if who == "mine" else 0), abs(td - t), i) for i, (td, sd, frac, d, hb) in enumerate(deaths)
+             if i not in used and sd == side and abs(td - t) <= 1.5 and frac <= 0.5]
+        if c:
+            used.add(min(c)[2])
+            DEATHS[(side, who)] += 1
+        else:
+            DEATHS[(side, f"unmatched_{who}")] += 1
+    for i, (td, side, frac, d, hb) in enumerate(deaths):
+        if i in used:
+            continue
+        cause = ("vision" if frac > 0.5 else "stolen" if "me" in hb
+                 else "creeps_near" if d < 900 else "creeps_far")
+        DEATHS[(side, cause)] += 1
 
 
 def groups(f, ws, team):
@@ -49,12 +99,17 @@ class Probe(NetPolicy):
         other.__dict__.update(self.__dict__)
         other.states = {}
         other.last = {}
+        other.prev, other.prev_lh, other.prev_dn, other.prev_blh, other.prev_bdn = {}, 0, 0, 0, 0
+        other.deaths, other.gains = [], []
+        other.last["ev"] = (other.deaths, other.gains)
         GAMES.append(other.last)
         return other
 
     def act(self, obs):
         for team, ws in obs.items():
             me = ws.hero_of(team)
+            if me is not None:
+                ledger(self, ws, team, me)
             if me is None or not me.alive:
                 continue
             self.last.update(lh=max(me.last_hits, 0), dn=max(me.denies, 0))
@@ -120,11 +175,17 @@ async def main(ck, games, difficulty, cap_s):
     n = S["steps"]
     r = {"checkpoint": str(ck), "steps": n, "p_attack": S["p_attack"] / n, "p_invalid_ally_target": S["p_invalid_ally"] / n,
          "frac_steps_deniable": S["steps_deny"] / n, "frac_steps_lasthittable": S["steps_lasthit"] / n}
-    r["forced_lh_per_game"] = S["forced_lh"] / max(len([x for x in GAMES if x]), 1)
-    g = [x for x in GAMES if x]
+    r["forced_lh_per_game"] = S["forced_lh"] / max(len([x for x in GAMES if "lh" in x]), 1)
+    g = [x for x in GAMES if "lh" in x]
+    for x in g:
+        settle(*x["ev"])
+    r["bot_target_visible_steps"] = S["bot_target_visible"]
     r["games"] = len(g)
     r["mean_last_hits"] = sum(x["lh"] for x in g) / max(len(g), 1)
     r["mean_denies"] = sum(x["dn"] for x in g) / max(len(g), 1)
+    ng = max(len(g), 1)
+    for (side, cause), v in sorted(DEATHS.items()):
+        r[f"deaths_{side}_{cause}_per_game"] = v / ng
     for k in ("deny", "lasthit"):
         m = max(S[f"steps_{k}"], 1)
         r[f"when_{k}: p_attack"] = S[f"p_attack_when_{k}"] / m
