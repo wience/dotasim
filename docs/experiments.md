@@ -1035,3 +1035,8 @@ Night chain `scripts/run_night_1129.sh`: evals; st2_deny = dn_distill + 60 vs un
 st2_hold, st2_dn2); st2_deny2 = +60; st3_d = self-play from st2_deny2, 60. The question is whether PPO keeps
 the denies. tests/test_ppo_integration.py::test_full_size_update_budget fails on its hardcoded v3 dimensions
 (16/24), stale since v4; untouched.
+
+24-game evals (scripts/eval_pair.sh, runs/evalx_dn_*), median last hits / denies, vs passive and unfair:
+dn_distill 18.5 / 5 and 18.5 / 6 (1 death each); dn_init 19 / 0 and 19 / 0 (2 and 3 deaths). Denying costs about
+half a last hit, inside the noise. st2_deny iteration 1 (07:44 chain, 08:06 stage start): waves 17.0 last hits,
+6.75 denies, entropy 0.40, no failures.
