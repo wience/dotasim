@@ -1040,3 +1040,10 @@ the denies. tests/test_ppo_integration.py::test_full_size_update_budget fails on
 dn_distill 18.5 / 5 and 18.5 / 6 (1 death each); dn_init 19 / 0 and 19 / 0 (2 and 3 deaths). Denying costs about
 half a last hit, inside the noise. st2_deny iteration 1 (07:44 chain, 08:06 stage start): waves 17.0 last hits,
 6.75 denies, entropy 0.40, no failures.
+
+Chain result (done 16:51 2026-11-29, no collapses). PPO kept the denies and gained nothing else. 12-game evals at
+iteration 60, median last hits / denies vs passive and unfair: st2_deny 19 / 5.5 and 18.5 / 5.5; st2_deny2 18 /
+5.5 and 19 / 6; st3_d (self-play, 10-minute waves at 41 last hits, 14 denies) 19 / 6 and 17.5 / 5.5. Same
+last-hit band as st2_d4b on 11-05: six continuations since then were flat. Against the bot in the same 24-game
+evals (eval.json valve_last_hits), our median minus the bot's: dn_distill -2.5 / -1.5, dn_init -2.5 / -3,
+st2_d4b -2 / -3. Denies may take a last hit or so off the unfair bot; 24 games cannot separate that from noise.
