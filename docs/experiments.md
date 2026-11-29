@@ -1047,3 +1047,14 @@ iteration 60, median last hits / denies vs passive and unfair: st2_deny 19 / 5.5
 last-hit band as st2_d4b on 11-05: six continuations since then were flat. Against the bot in the same 24-game
 evals (eval.json valve_last_hits), our median minus the bot's: dn_distill -2.5 / -1.5, dn_init -2.5 / -3,
 st2_d4b -2 / -3. Denies may take a last hit or so off the unfair bot; 24 games cannot separate that from noise.
+
+## 2026-11-30 last-hit ceiling: timing is not the cap
+
+`scripts/run_lh_ceiling.sh`: st2_deny2, 8 sampled games vs unfair each, `scripts/probe_targets.py lh=T` (the policy
+positions; whenever an enemy creep within 900 will be inside one hit T seconds from now, given the dps already on it,
+a script attacks the lowest such creep). Mean last hits / denies a game: unforced 18.75 / 5.4; T=0 21.0 / 7.1
+(103 forced decisions a game); T=0.5 21.0 / 6.1 (177); T=1.0 11.9 / 5.3 (245, swings too early). Unforced, when a
+last hit is available the policy attacks with p 0.955 and points at the last-hittable creep 0.86 of that. A scripted
+moment buys about 2 last hits (8 games, could be partly noise), not the 10+ to human level. A last-hittable creep is
+in reach on only ~4% of decisions: the cap is how many chances the hero gets (position, wave state, the bot's denies
+and kills), not taking them. Distilling last-hit timing would gain at most ~2.

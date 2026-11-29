@@ -2,7 +2,9 @@
 decision, splits the target pointer's mass into: deniable allied creeps (under half hp and inside one hit), other
 allied creeps under half hp, allied units it cannot attack (creeps at half hp or more, its own hero, towers),
 last-hittable enemy creeps, and the rest. Usage (WSL):
-  python scripts/probe_targets.py <checkpoint> [games] [difficulty] [cap_s]"""
+  python scripts/probe_targets.py <checkpoint> [games] [difficulty] [cap_s] [force=K] [lh=T]
+lh=T: last-hit ceiling. Whenever an enemy creep within 900 will be inside one hit T seconds from now (hp minus the
+dps already on it times T), attack the lowest such creep instead of the policy's action. Overrides force=."""
 import asyncio
 import json
 import math
@@ -16,7 +18,7 @@ import torch
 from dotasim.data.record import SF
 from dotasim.env.channel import Action
 from dotasim.env.env import Matchup
-from dotasim.model.features import featurize
+from dotasim.model.features import _attack_rate, featurize
 from dotasim.model.labels import ATTACK
 from dotasim.model.net import masked_log_probs
 from dotasim.train.policy import NetPolicy
@@ -24,6 +26,7 @@ from dotasim.train.rollout import Fleet
 
 S = defaultdict(float)
 FORCE = float(next((x.split('=')[1] for x in sys.argv if x.startswith('force=')), 0))   # force=K: attack allied creeps under half hp with hp <= K x my damage
+LH = next((float(x.split('=')[1]) for x in sys.argv if x.startswith('lh=')), None)   # lead time in seconds
 GAMES = []   # one dict per env instance: final last hits / denies seen
 
 
@@ -86,6 +89,24 @@ class Probe(NetPolicy):
                 if cands:
                     c = min(cands, key=lambda u: u.hp)
                     acts[team] = Action("attack", c.x, c.y, c.name)
+        if LH is not None:   # ceiling test for last hits: the policy positions, a script picks the moment and target
+            dps = {}
+            for ws in obs.values():
+                for u in ws.units:
+                    if u.alive and u.attack_target_handle:
+                        dps[u.attack_target_handle] = dps.get(u.attack_target_handle, 0.0) + u.attack_damage * _attack_rate(u)
+                break
+            for team, ws in obs.items():
+                me = ws.hero_of(team)
+                if me is None or not me.alive:
+                    continue
+                cands = [u for u in ws.units if u.alive and u.team != team and u.kind == "creep" and u.hp > 0
+                         and u.hp - LH * dps.get(u.handle, 0.0) <= me.attack_damage
+                         and math.hypot(u.x - me.x, u.y - me.y) < 900]
+                if cands:
+                    c = min(cands, key=lambda u: u.hp)
+                    acts[team] = Action("attack", c.x, c.y, c.name)
+                    S["forced_lh"] += 1
         return acts
 
 
@@ -99,6 +120,7 @@ async def main(ck, games, difficulty, cap_s):
     n = S["steps"]
     r = {"checkpoint": str(ck), "steps": n, "p_attack": S["p_attack"] / n, "p_invalid_ally_target": S["p_invalid_ally"] / n,
          "frac_steps_deniable": S["steps_deny"] / n, "frac_steps_lasthittable": S["steps_lasthit"] / n}
+    r["forced_lh_per_game"] = S["forced_lh"] / max(len([x for x in GAMES if x]), 1)
     g = [x for x in GAMES if x]
     r["games"] = len(g)
     r["mean_last_hits"] = sum(x["lh"] for x in g) / max(len(g), 1)
@@ -111,6 +133,6 @@ async def main(ck, games, difficulty, cap_s):
 
 
 if __name__ == "__main__":
-    a = [x for x in sys.argv[1:] if not x.startswith('force=')]
+    a = [x for x in sys.argv[1:] if '=' not in x]
     asyncio.run(main(Path(a[0]), int(a[1]) if len(a) > 1 else 8, int(a[2]) if len(a) > 2 else 4,
                      float(a[3]) if len(a) > 3 else 300))
