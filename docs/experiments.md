@@ -1176,3 +1176,23 @@ unfair, 8 each (W / L / D):
 
 Against the policy's 0 / 4 / 20 on 24 games. Deaths per game 0.25 (policy 0.6). Still no kills: the chase fires on
 ~10 decisions a game; the bot is rarely in vision under 35%.
+
+Probe caveat: with games > 8 an instance plays several episodes and the probe has no per-episode reset; in hunt
+modes cast_until / retreat_until carry the previous game's clock, so episodes 2+ idle. A 24-game duel run (0 / 2 /
+22) is discarded; only 8-game batches below. Per game the probe now logs the enemy's lowest hp fraction (ws.stats,
+which is 0 whenever the stream says the hero is not alive: a 0.00 with no enemy death is that glitch, not a kill)
+and the enemy's deaths from player_deaths.
+
+Duel (margin 0, chase, engage 1500, hp > 40%), four 8-game batches: 0 / 2 / 6, 0 / 2 / 6, 0 / 1 / 7, 0 / 0 / 8; with
+dive=1 (the chase follows an enemy under 25% into its tower when we are over 50%) and no post-poke retreat when the
+enemy is under 35%: 0 / 0 / 8, 0 / 1 / 7. Policy batches: 0 / 4 / 4 here plus 0 / 4 / 20 earlier. Totals: duel 6
+losses in 48 (12.5%), policy 8 in 32 (25%); wins 0 everywhere. The duel teacher takes the enemy to 0.3 or lower in
+most games (0.02 to 0.3 typical; the policy's minimum is 0.74 to 0.95 in 7 of 8), but the enemy dies 0 times in 48
+games: it walks out of vision and heals. Levels 7-8 at 10 minutes, razes at level 2 each (222 from the abilities
+tuple; skill order would give more by level 8, unverified). Last hits 31-39 (policy 36-43).
+
+Where this leaves the fight phase: a scripted teacher that pressures well and loses less, but never kills, so it
+cannot produce the +1 the terminal reward pays; distilled alone, the pokes are paid only through the potential-based
+hp difference, which the bot heals back to zero, while the last hits they cost are kept. Options for the user:
+distill the duel teacher and run a short PPO pilot anyway (measure 10-minute W/L on 8-game batches), or a reward
+pilot first (a kill or damage term), or teach finishing (requiem, items, or chasing out of vision).

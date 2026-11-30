@@ -133,6 +133,7 @@ def follow(self, ws, team, me):
             self.last["low_s"] = self.last.get("low_s", 0.0) + max(0.0, t - self.last.get("tprev", t))
     self.last["tprev"] = t
     self.last["lvl"] = me.level
+    self.last["fd"] = ws.player_deaths.get(5 if team == 2 else 0, self.last.get("fd", 0))   # the enemy's deaths, any killer
     self.last["rz"] = "".join(str(a[1]) for a in me.abilities if a[0] in (5059, 5060, 5061))
     self.prev_frac = frac
 
@@ -352,9 +353,10 @@ class Probe(NetPolicy):
                 dist = math.hypot(dx, dy)
                 ready = [(aid, reach, j) for j, (aid, reach) in enumerate(zip((5059, 5060, 5061), (200, 450, 700)))
                          if any(a[0] == aid and a[3] for a in me.abilities)]
-                if DUEL and 'chase=1' in sys.argv and foe_f < 0.35 and my_f > foe_f + 0.1 and dist < 1200 and not any(
+                dive = 'dive=1' in sys.argv and foe_f < 0.25 and my_f > 0.5   # a low bot runs to its tower: follow it in
+                if DUEL and 'chase=1' in sys.argv and foe_f < 0.35 and my_f > foe_f + 0.1 and dist < 1200 and (dive or not any(
                         u.kind == "tower" and u.team != team and u.alive and math.hypot(u.x - foe.x, u.y - foe.y) < 850
-                        for u in ws.units):
+                        for u in ws.units)):
                     acts[team] = Action("attack", foe.x, foe.y, foe.name)   # finish it: right-click and follow
                     S["duel_chase"] += 1
                     continue
@@ -390,7 +392,7 @@ class Probe(NetPolicy):
                     S["raze_casts"] += 1
                     S["hunt_cast_dist_err"] += abs(dist - reach)
                     self.cast_until = ws.game_time + 0.7
-                    if DUEL and not kill and len(ready) == 1:   # poke done, nothing left: walk away before the bot answers
+                    if DUEL and not kill and len(ready) == 1 and foe_f >= 0.35:   # poke done, nothing left: walk away before the bot answers
                         self.retreat_until = ws.game_time + 3.5
                         S["duel_retreat_after_poke"] += 1
                 elif abs(dist - reach) < 130:   # in range, turn: a short step toward the enemy
@@ -495,7 +497,7 @@ async def main(ck, games, difficulty, cap_s):
     r["mean_last_hits"] = sum(x["lh"] for x in g) / max(len(g), 1)
     r["mean_denies"] = sum(x["dn"] for x in g) / max(len(g), 1)
     r["per_game_foe_minhp_lowsec_lvl_raze"] = " ".join(
-        f"{x.get('minf', 1):.2f}/{x.get('low_s', 0):.0f}/{x.get('lvl', 0)}/{x.get('rz', '')}" for x in g)
+        f"{x.get('minf', 1):.2f}/{x.get('low_s', 0):.0f}/{x.get('lvl', 0)}/{x.get('rz', '')}/fd{x.get('fd', 0)}" for x in g)
     r["per_game_lh_k_d_t"] = " ".join(f"{x['lh']}/{x.get('k', 0)}/{x.get('d', 0)}/{x.get('t', 0)}" for x in g)
     r["results_winner_time"] = " ".join(f"{w}@{t}" for w, t in results)
     r["wins_team2"] = sum(1 for w, _ in results if w == 2)   # the controlled hero is Radiant (team 2) in this matchup
