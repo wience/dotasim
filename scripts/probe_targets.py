@@ -30,6 +30,8 @@ S = defaultdict(float)
 FORCE = float(next((x.split('=')[1] for x in sys.argv if x.startswith('force=')), 0))   # force=K: attack allied creeps under half hp with hp <= K x my damage
 ORACLE = next((float(x.split('=')[1]) for x in sys.argv if x.startswith('oracle=')), None)   # extra latency, s
 STICKY = 'sticky=1' in sys.argv   # oracle fires once, then no-ops until the attack launches (no re-issued orders)
+HUNT_R = float(next((x.split('=')[1] for x in sys.argv if x.startswith('hunt_r=')), 1300))   # engage range
+HUNT = 'hunt=1' in sys.argv   # teacher: with a raze ready and hp over 40%, walk to that raze's range facing the enemy hero, then cast
 RAZE = 'raze=1' in sys.argv   # ceiling: cast a ready raze whenever the enemy hero is inside its circle
 DISCRETE = 'discrete=1' in sys.argv   # oracle predicts each attacker's next hits from its attack timer
 SF_POINT, SF_PROJ, SF_MOVE, SF_VAR = 0.5, 1200.0, 315.0, 3   # Shadow Fiend: attack point, projectile speed, move speed, damage variance
@@ -80,16 +82,24 @@ def follow(self, ws, team, me):
     (fired too late, or its hp fell faster than predicted), or survive our hit for a second (fired too early, or our
     damage overestimated)? Razes: executed = the raze went on cooldown; hit = the enemy hero lost hp within 1 s."""
     t = ws.game_time
-    if self.follow:
-        h, t0, lh0, hp0 = self.follow
+    if self.follow:   # judged at the predicted impact: gone before it = too late, alive after it = too early
+        h, t0, lh0, ti, judged = self.follow
         u = next((u for u in ws.units if u.handle == h and u.alive), None)
         if max(me.last_hits, 0) > lh0:
             S["follow_mine"] += 1
             self.follow = None
-        elif t - t0 > 1.5:   # the counter lags the death: give it 1.5 s before calling the death someone else's
-            S["follow_survived" if u is not None else "follow_died_other"] += 1
+        elif not judged and u is None and t < ti:
+            S["follow_dead_before_impact"] += 1
+            self.follow = None
+        elif not judged and t >= ti + 0.1:
             if u is not None:
+                S["follow_alive_after_impact"] += 1
                 S["follow_survived_hp_left"] += u.hp
+                self.follow = None
+            else:
+                self.follow = (h, t0, lh0, ti, True)   # died around impact: wait for our counter
+        elif t - t0 > 2.0:
+            S["follow_died_at_impact_not_ours"] += 1
             self.follow = None
     foe = next((u for u in ws.units if u.kind == "hero" and u.team != team), None)
     for aid, lvl, cdr, ok in me.abilities:
@@ -178,6 +188,7 @@ class Probe(NetPolicy):
         other.deaths, other.gains = [], []
         other.fire = None
         other.prev_lat, other.prev_target, other.follow, other.razes = 0.0, None, None, {}
+        other.cast_until = 0.0
         other.last["ev"] = (other.deaths, other.gains)
         GAMES.append(other.last)
         return other
@@ -209,6 +220,7 @@ class Probe(NetPolicy):
             if foe is not None:
                 fd = math.hypot(foe.x - me.x, foe.y - me.y)
                 S["foe_visible_steps"] += 1
+                S[f"foe_dist_{min(int(fd // 500) * 500, 3000):04d}"] += 1
                 S["foe_within_700_steps"] += float(fd < 750)
                 S["p_cast_foe_within_700"] += float(lp["type"][0, 3:].exp().sum()) * (fd < 750)
             S["p_invalid_ally"] += p_att * pt[g["invalid_ally"]].sum()
@@ -253,7 +265,12 @@ class Probe(NetPolicy):
             for team, ws in obs.items():
                 me = ws.hero_of(team)
                 foe = next((u for u in ws.units if u.kind == "hero" and u.team != team and u.alive), None)
-                if me is None or not me.alive or foe is None:
+                if me is None or not me.alive:
+                    continue
+                if ws.game_time < self.cast_until:   # let the 0.55 s cast point finish: no order may cancel it
+                    acts[team] = Action()
+                    continue
+                if foe is None:
                     continue
                 c, sn = math.cos(math.radians(me.facing)), math.sin(math.radians(me.facing))
                 ready = {a[0]: a[3] for a in me.abilities}
@@ -261,7 +278,50 @@ class Probe(NetPolicy):
                     if ready.get(aid) and math.hypot(me.x + c * reach - foe.x, me.y + sn * reach - foe.y) < 200:
                         acts[team] = Action("cast", me.x, me.y, f"nevermore_shadowraze{j + 1}")
                         S["raze_casts"] += 1
+                        self.cast_until = ws.game_time + 0.7
                         break
+        if HUNT:
+            for team, ws in obs.items():
+                if 'save_mana=1' in sys.argv and acts.get(team) is not None and acts[team].kind == "cast":
+                    acts[team] = Action()   # the policy's own razes (mostly into creeps) leave no mana for a fight
+                    S["hunt_blocked_policy_cast"] += 1
+                me = ws.hero_of(team)
+                foe = next((u for u in ws.units if u.kind == "hero" and u.team != team and u.alive), None)
+                if me is None or not me.alive or ws.game_time < self.cast_until:
+                    if me is not None and me.alive:
+                        acts[team] = Action()
+                    continue
+                if foe is None:
+                    S["hunt_skip_no_foe"] += 1
+                    continue
+                if not me.hp_max or me.hp < 0.4 * me.hp_max:
+                    S["hunt_skip_low_hp"] += 1
+                    continue
+                dx, dy = foe.x - me.x, foe.y - me.y
+                dist = math.hypot(dx, dy)
+                ready = [(aid, reach, j) for j, (aid, reach) in enumerate(zip((5059, 5060, 5061), (200, 450, 700)))
+                         if any(a[0] == aid and a[3] for a in me.abilities)]
+                if not ready:
+                    S["hunt_skip_no_raze"] += 1
+                    S["hunt_skip_raze_levels_" + "_".join(str(a[1]) for a in me.abilities if a[0] in (5059, 5060, 5061))] += 1
+                    continue
+                if dist > HUNT_R:
+                    S["hunt_skip_far"] += 1
+                    continue
+                aid, reach, j = min(ready, key=lambda r: abs(dist - r[1]))
+                ang = math.degrees(math.atan2(dy, dx))
+                off = abs((me.facing - ang + 180) % 360 - 180)
+                ux, uy = dx / max(dist, 1), dy / max(dist, 1)
+                S["hunt_steps"] += 1
+                if abs(dist - reach) < 130 and off < 15:
+                    acts[team] = Action("cast", me.x, me.y, f"nevermore_shadowraze{j + 1}")
+                    S["raze_casts"] += 1
+                    S["hunt_cast_dist_err"] += abs(dist - reach)
+                    self.cast_until = ws.game_time + 0.7
+                elif abs(dist - reach) < 130:   # in range, turn: a short step toward the enemy
+                    acts[team] = Action("move", me.x + ux * 40, me.y + uy * 40)
+                else:   # stand at that raze's range on the line to the enemy
+                    acts[team] = Action("move", foe.x - ux * reach, foe.y - uy * reach)
         if ORACLE is not None:   # predictive last hit: when will our hit land, and what will the creep have left then?
             dps = {}
             ws0 = next(iter(obs.values()))
@@ -276,7 +336,8 @@ class Probe(NetPolicy):
                     h, t0, lat0 = self.fire
                     if me.last_attack_time != lat0:
                         tgt = next((u for u in ws.units if u.handle == h), None)
-                        self.follow = (h, ws.game_time, max(me.last_hits, 0), tgt.hp if tgt else 0)
+                        dist = math.hypot(tgt.x - me.x, tgt.y - me.y) if tgt else 0.0
+                        self.follow = (h, ws.game_time, max(me.last_hits, 0), ws.game_time + dist / SF_PROJ, False)
                         S["launch_n"] += 1
                         S["launch_s"] += ws.game_time - t0
                         self.fire = None
@@ -338,6 +399,8 @@ async def main(ck, games, difficulty, cap_s):
         settle(*x["ev"])
     r["p_cast"] = S["p_cast"] / n
     r["frac_steps_castable"] = S["castable_steps"] / n
+    r["frac_steps_foe_visible"] = S["foe_visible_steps"] / n
+    r["foe_dist_hist"] = {k[9:]: S[k] / max(S["foe_visible_steps"], 1) for k in sorted(S) if k.startswith("foe_dist_")}
     r["frac_steps_foe_within_750"] = S["foe_within_700_steps"] / n
     r["p_cast_when_foe_within_750"] = S["p_cast_foe_within_700"] / max(S["foe_within_700_steps"], 1)
     r["bot_target_visible_steps"] = S["bot_target_visible"]
@@ -354,14 +417,18 @@ async def main(ck, games, difficulty, cap_s):
     r["mean_denies"] = sum(x["dn"] for x in g) / max(len(g), 1)
     r["mean_kills"] = sum(x.get("k", 0) for x in g) / max(len(g), 1)
     r["mean_deaths"] = sum(x.get("d", 0) for x in g) / max(len(g), 1)
+    r["hunt_steps_per_game"] = S["hunt_steps"] / max(len(g), 1)
+    for k in sorted(S):
+        if k.startswith("hunt_skip") or k == "hunt_blocked_policy_cast":
+            r[k] = S[k] / max(len(g), 1)
     r["raze_orders_per_game"] = S["raze_casts"] / max(len(g), 1)
     r["raze_executed_per_game"] = S["raze_executed"] / max(len(g), 1)
     r["raze_hit_per_game"] = S["raze_hit"] / max(len(g), 1)
-    for k in ("follow_mine", "follow_died_other", "follow_survived"):
+    for k in ("follow_mine", "follow_dead_before_impact", "follow_alive_after_impact", "follow_died_at_impact_not_ours"):
         if S[k]:
             r[k] = S[k]
-    if S["follow_survived"]:
-        r["follow_survived_mean_hp_left"] = S["follow_survived_hp_left"] / S["follow_survived"]
+    if S["follow_alive_after_impact"]:
+        r["follow_alive_mean_hp_left"] = S["follow_survived_hp_left"] / S["follow_alive_after_impact"]
     ng = max(len(g), 1)
     for (side, cause), v in sorted(DEATHS.items()):
         r[f"deaths_{side}_{cause}_per_game"] = v / ng
@@ -369,7 +436,7 @@ async def main(ck, games, difficulty, cap_s):
         m = max(S[f"steps_{k}"], 1)
         r[f"when_{k}: p_attack"] = S[f"p_attack_when_{k}"] / m
         r[f"when_{k}: p_target_{k}|attack"] = S[f"p_target_{k}_given_attack"] / m
-    print(json.dumps({k: (float(v) if not isinstance(v, str) else v) for k, v in r.items()}, indent=1))
+    print(json.dumps({k: (v if isinstance(v, (str, dict)) else float(v)) for k, v in r.items()}, indent=1))
 
 
 if __name__ == "__main__":

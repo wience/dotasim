@@ -1099,3 +1099,32 @@ demo bots have 6 to 25 (median about 17, first 12 games). Our 19 to 20 at five m
 bots' level. What the demos have and our policies never had: games that end early on kills (t_end 359, 484, 485,
 497 s in the first 12). Every eval of ours ends at the cap with 0 kills (24 games: 0 kills, 1 death); the policy
 casts with probability 0.008 per decision though a raze is ready on 60% of decisions.
+
+Launch follow-up, judged at the predicted impact (discrete sticky oracle, 8 games each). L=0: 19.1 last hits; of
+the launches: 75 ours, 62 dead before impact, 35 alive after impact (38 hp left on average, more than one of our
+hits), 40 died at impact to someone else, plus 95 orders whose creep died before the attack launched. L=0.25: 14.9;
+alive-after-impact rises to 58 and dead-before-impact stays at 64. L=0.4 / 0.6 gave 13.1 / 9.5. More lead trades
+late misses for early ones without lowering the total: creep damage arrives in lumps a script deciding every 0.17 s
+cannot time. Two scripted errors in both directions, three prediction models flat: the last-hit line is closed.
+With last hits already at the demo bots' five-minute level, the gap that matters is fighting.
+
+## 2026-11-30 fighting: the policy never does, and a simple scripted fighter cannot either
+
+st2_deny2, 10-minute games vs unfair (8 each). Unforced: 42.9 last hits, 16.9 denies (above the demo bots at 10
+minutes, 26 to 42), 0 kills, 0.5 deaths; it casts ~15 razes a game (cooldown transitions), 0.125 hit the enemy hero
+(hp drop over 40 within 1 s of the cast). The enemy hero is in vision on 46% of decisions (5 minutes); when visible
+it is 500-1000 away 57% of the time, 1000-1500 35%, under 750 only 3% of all decisions. Scripted razes:
+raze=1 (cast a ready raze when the enemy stands in its circle, then no-ops through the cast point) 5.9 casts a
+game, 0.125 hits, 0 kills. hunt=1 (raze ready and hp over 40%: walk to that raze's range on the line to the enemy,
+turn, cast): 1 hit a game at engage range 1300, 0.375 at 1800 and 2500, 0 kills. Skip reasons per game (hunt_r
+1800): enemy not visible 1569 decisions, no raze castable 865, own hp low 168, too far 101, engaged 106. Blocking
+the policy's own casts (save_mana=1): 13.4 hunt razes a game, 0.5 hits, 0 kills, no raze castable still 1122.
+The scripts miss because the enemy walks out of the circle during the 0.55 s cast point and mana runs dry.
+No teacher that deals damage, so no training was launched (distillation needs a teacher that beats the policy).
+
+What a fight teacher needs, in order: predict the enemy's position at cast time (its velocity from the last
+decisions), keep mana for a combo (two or three razes at one spot), engage only when the enemy is in range and
+not under its tower, and count damage dealt (enemy hp lost) rather than hits. Also open: the reward pays nothing for
+a win by the 1v1 rules (2 kills or the tier-1 tower end the game without a fort line, scored a draw since
+st1_v1), and W_HP 0.1 for the whole hp difference is worth less than one last hit (0.15): nothing in the reward asks
+for a fight. Changing that is the part with collapse history (hiding), so pilot it short with the watchdog.
