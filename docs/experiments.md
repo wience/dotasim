@@ -1158,3 +1158,21 @@ discovery with a short watchdog pilot; the 10-minute win/loss record, not raze h
 
 Baseline for the fight phase, 24 games of 10 minutes vs unfair (st2_deny2, env winner): 0 wins, 4 losses (at 393,
 399, 503, 597 s), 20 draws. So 1 in 6 games lost, none won; the 8-game '2 losses' was on the high side.
+
+## 2026-11-30 duel teacher: engage only with an edge, retreat, chase
+
+`probe_targets.py hunt=1 duel=1` on top of the aim-ahead hunt (save_mana, lead 0.6, no tower within 850): engage
+only when the ready razes can kill (0.75 x raze damage by level summed >= enemy hp) or our hp fraction leads by
+margin= and is over 0.6; after a single-raze poke, or when under 45% and behind, walk to our tier-1 tower for
+3.5-4 s; chase=1 right-clicks and follows the enemy when it is under 35% and we lead by 0.1. 10-minute games vs
+unfair, 8 each (W / L / D):
+
+| variant | raze hits | raze damage | W / L / D |
+|---|---|---|---|
+| margin 0.15 | 0 | 0 | 0 / 0 / 8 (never had the edge) |
+| margin 0 | 8.25 | 1193 | 0 / 1 / 7 |
+| margin 0 + chase, engage 1200, hp > 50% | 7.1 | 1017 | 0 / 0 / 8 |
+| margin 0 + chase, engage 1500, hp > 40% | 9.0 | 1348 | 0 / 0 / 8 |
+
+Against the policy's 0 / 4 / 20 on 24 games. Deaths per game 0.25 (policy 0.6). Still no kills: the chase fires on
+~10 decisions a game; the bot is rarely in vision under 35%.

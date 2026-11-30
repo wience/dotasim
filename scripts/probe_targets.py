@@ -31,6 +31,9 @@ FORCE = float(next((x.split('=')[1] for x in sys.argv if x.startswith('force='))
 ORACLE = next((float(x.split('=')[1]) for x in sys.argv if x.startswith('oracle=')), None)   # extra latency, s
 STICKY = 'sticky=1' in sys.argv   # oracle fires once, then no-ops until the attack launches (no re-issued orders)
 HUNT_R = float(next((x.split('=')[1] for x in sys.argv if x.startswith('hunt_r=')), 1300))   # engage range
+DUEL = 'duel=1' in sys.argv   # hunt only with an edge (ready razes can kill, or hp lead >= DUEL_MARGIN), retreat after
+DUEL_MARGIN = float(next((x.split('=')[1] for x in sys.argv if x.startswith('margin=')), 0.15))
+RAZE_DMG = (0, 90, 160, 230, 300)   # by ability level; the enemy takes 0.75 of it (base magic resistance)
 HUNT = 'hunt=1' in sys.argv   # teacher: with a raze ready and hp over 40%, walk to that raze's range facing the enemy hero, then cast
 RAZE = 'raze=1' in sys.argv   # ceiling: cast a ready raze whenever the enemy hero is inside its circle
 DISCRETE = 'discrete=1' in sys.argv   # oracle predicts each attacker's next hits from its attack timer
@@ -124,6 +127,13 @@ def follow(self, ws, team, me):
                         S["raze_damage"] += drop * self.foe_hp_max
                     pend = None
             self.razes[aid] = (cdr, pend)
+    if frac is not None:   # can a kill be reached at all: how low does the enemy get, and for how long
+        self.last["minf"] = min(self.last.get("minf", 1.0), frac)
+        if self.prev_frac is not None and frac < 0.35:
+            self.last["low_s"] = self.last.get("low_s", 0.0) + max(0.0, t - self.last.get("tprev", t))
+    self.last["tprev"] = t
+    self.last["lvl"] = me.level
+    self.last["rz"] = "".join(str(a[1]) for a in me.abilities if a[0] in (5059, 5060, 5061))
     self.prev_frac = frac
 
 
@@ -198,6 +208,7 @@ class Probe(NetPolicy):
         other.fire = None
         other.prev_lat, other.prev_target, other.follow, other.razes = 0.0, None, None, {}
         other.cast_until = 0.0
+        other.retreat_until = 0.0
         other.prev_frac, other.foe_hp_max = None, 600
         other.foe_track = None
         other.my_track = None
@@ -312,6 +323,17 @@ class Probe(NetPolicy):
                     if me is not None and me.alive:
                         acts[team] = Action()
                     continue
+                if DUEL:
+                    own = next((u for u in ws.units if u.kind == "tower" and u.team == team and u.alive and "tower1_mid" in u.name), None)
+                    my_f = me.hp / me.hp_max if me.hp_max else 0.0
+                    foe_f = foe.hp / foe.hp_max if foe is not None and foe.hp_max else 1.0
+                    if foe is not None and my_f < 0.45 and foe_f > my_f and ws.game_time >= self.retreat_until:
+                        self.retreat_until = ws.game_time + 4.0   # losing the trade: back off to our tower
+                        S["duel_retreat_losing"] += 1
+                    if ws.game_time < self.retreat_until:
+                        if own is not None:
+                            acts[team] = Action("move", own.x, own.y)
+                        continue
                 if foe is None:
                     S["hunt_skip_no_foe"] += 1
                     continue
@@ -330,11 +352,26 @@ class Probe(NetPolicy):
                 dist = math.hypot(dx, dy)
                 ready = [(aid, reach, j) for j, (aid, reach) in enumerate(zip((5059, 5060, 5061), (200, 450, 700)))
                          if any(a[0] == aid and a[3] for a in me.abilities)]
+                if DUEL and 'chase=1' in sys.argv and foe_f < 0.35 and my_f > foe_f + 0.1 and dist < 1200 and not any(
+                        u.kind == "tower" and u.team != team and u.alive and math.hypot(u.x - foe.x, u.y - foe.y) < 850
+                        for u in ws.units):
+                    acts[team] = Action("attack", foe.x, foe.y, foe.name)   # finish it: right-click and follow
+                    S["duel_chase"] += 1
+                    continue
                 if not ready:
                     S["hunt_skip_no_raze"] += 1
                     rz = [a for a in me.abilities if a[0] in (5059, 5060, 5061)]
                     S["hunt_skip_noraze_some_off_cooldown" if any(a[2] <= 0 for a in rz) else "hunt_skip_noraze_all_on_cooldown"] += 1
                     continue
+                kill = False
+                if DUEL:
+                    lv = {a[0]: a[1] for a in me.abilities}
+                    burst = sum(0.75 * RAZE_DMG[min(lv.get(a, 0), 4)] for a, _, _ in ready)
+                    kill = burst >= foe.hp
+                    if not kill and not (my_f - foe_f >= DUEL_MARGIN and my_f >= 0.6):
+                        S["duel_skip_no_edge"] += 1
+                        continue
+                    S["duel_engage_kill" if kill else "duel_engage_poke"] += 1
                 if dist > HUNT_R:
                     S["hunt_skip_far"] += 1
                     continue
@@ -353,6 +390,9 @@ class Probe(NetPolicy):
                     S["raze_casts"] += 1
                     S["hunt_cast_dist_err"] += abs(dist - reach)
                     self.cast_until = ws.game_time + 0.7
+                    if DUEL and not kill and len(ready) == 1:   # poke done, nothing left: walk away before the bot answers
+                        self.retreat_until = ws.game_time + 3.5
+                        S["duel_retreat_after_poke"] += 1
                 elif abs(dist - reach) < 130:   # in range, turn: a short step toward the enemy
                     acts[team] = Action("move", me.x + ux * 40, me.y + uy * 40)
                 else:   # stand at that raze's range on the line to the enemy
@@ -454,6 +494,8 @@ async def main(ck, games, difficulty, cap_s):
     r["games"] = len(g)
     r["mean_last_hits"] = sum(x["lh"] for x in g) / max(len(g), 1)
     r["mean_denies"] = sum(x["dn"] for x in g) / max(len(g), 1)
+    r["per_game_foe_minhp_lowsec_lvl_raze"] = " ".join(
+        f"{x.get('minf', 1):.2f}/{x.get('low_s', 0):.0f}/{x.get('lvl', 0)}/{x.get('rz', '')}" for x in g)
     r["per_game_lh_k_d_t"] = " ".join(f"{x['lh']}/{x.get('k', 0)}/{x.get('d', 0)}/{x.get('t', 0)}" for x in g)
     r["results_winner_time"] = " ".join(f"{w}@{t}" for w, t in results)
     r["wins_team2"] = sum(1 for w, _ in results if w == 2)   # the controlled hero is Radiant (team 2) in this matchup
@@ -467,7 +509,7 @@ async def main(ck, games, difficulty, cap_s):
         r["facing_90minus_err_deg"] = S["facing_err_90"] / S["facing_n"]
     r["hunt_steps_per_game"] = S["hunt_steps"] / max(len(g), 1)
     for k in sorted(S):
-        if k.startswith("hunt_skip") or k == "hunt_blocked_policy_cast":
+        if k.startswith("hunt_skip") or k.startswith("duel_") or k == "hunt_blocked_policy_cast":
             r[k] = S[k] / max(len(g), 1)
     r["raze_orders_per_game"] = S["raze_casts"] / max(len(g), 1)
     r["raze_executed_per_game"] = S["raze_executed"] / max(len(g), 1)
