@@ -113,6 +113,7 @@ def follow(self, ws, team, me):
             pend = self.razes[aid][1]
             if pend and pend[1] is not None and foe is not None and foe.alive and t - pend[0] <= 1.0 and foe.hp < pend[1] - 40:
                 S["raze_hit"] += 1
+                S["raze_damage"] += pend[1] - foe.hp
                 self.razes[aid] = (cdr, None)
             elif pend and t - pend[0] > 1.0:
                 self.razes[aid] = (cdr, None)
@@ -189,6 +190,8 @@ class Probe(NetPolicy):
         other.fire = None
         other.prev_lat, other.prev_target, other.follow, other.razes = 0.0, None, None, {}
         other.cast_until = 0.0
+        other.foe_track = None
+        other.my_track = None
         other.last["ev"] = (other.deaths, other.gains)
         GAMES.append(other.last)
         return other
@@ -202,6 +205,15 @@ class Probe(NetPolicy):
                 follow(self, ws, team, me)
             if me is None or not me.alive:
                 continue
+            if self.my_track is not None:   # does 'facing' match the direction we actually moved?
+                mx, my = me.x - self.my_track[0], me.y - self.my_track[1]
+                if math.hypot(mx, my) > 30:
+                    mv = math.degrees(math.atan2(my, mx))
+                    S["facing_n"] += 1
+                    S["facing_err"] += abs((me.facing - mv + 180) % 360 - 180)
+                    S["facing_err_neg"] += abs((-me.facing - mv + 180) % 360 - 180)
+                    S["facing_err_90"] += abs((90 - me.facing - mv + 180) % 360 - 180)
+            self.my_track = (me.x, me.y)
             self.last.update(lh=max(me.last_hits, 0), dn=max(me.denies, 0), k=me.kills)
             f = featurize(ws, team)
             h = self.states.get(team, self.net.initial_state(1))
@@ -297,7 +309,14 @@ class Probe(NetPolicy):
                 if not me.hp_max or me.hp < 0.4 * me.hp_max:
                     S["hunt_skip_low_hp"] += 1
                     continue
-                dx, dy = foe.x - me.x, foe.y - me.y
+                lead = float(next((x.split('=')[1] for x in sys.argv if x.startswith('lead=')), 0))
+                pv = self.foe_track
+                self.foe_track = (ws.game_time, foe.x, foe.y)
+                fx, fy = foe.x, foe.y
+                if lead and pv and 0 < ws.game_time - pv[0] < 0.6:   # where the enemy will be when the raze goes off
+                    vx, vy = (foe.x - pv[1]) / (ws.game_time - pv[0]), (foe.y - pv[2]) / (ws.game_time - pv[0])
+                    fx, fy = foe.x + vx * lead, foe.y + vy * lead
+                dx, dy = fx - me.x, fy - me.y
                 dist = math.hypot(dx, dy)
                 ready = [(aid, reach, j) for j, (aid, reach) in enumerate(zip((5059, 5060, 5061), (200, 450, 700)))
                          if any(a[0] == aid and a[3] for a in me.abilities)]
@@ -321,7 +340,7 @@ class Probe(NetPolicy):
                 elif abs(dist - reach) < 130:   # in range, turn: a short step toward the enemy
                     acts[team] = Action("move", me.x + ux * 40, me.y + uy * 40)
                 else:   # stand at that raze's range on the line to the enemy
-                    acts[team] = Action("move", foe.x - ux * reach, foe.y - uy * reach)
+                    acts[team] = Action("move", fx - ux * reach, fy - uy * reach)
         if ORACLE is not None:   # predictive last hit: when will our hit land, and what will the creep have left then?
             dps = {}
             ws0 = next(iter(obs.values()))
@@ -417,6 +436,10 @@ async def main(ck, games, difficulty, cap_s):
     r["mean_denies"] = sum(x["dn"] for x in g) / max(len(g), 1)
     r["mean_kills"] = sum(x.get("k", 0) for x in g) / max(len(g), 1)
     r["mean_deaths"] = sum(x.get("d", 0) for x in g) / max(len(g), 1)
+    if S["facing_n"]:
+        r["facing_vs_motion_err_deg"] = S["facing_err"] / S["facing_n"]
+        r["facing_neg_err_deg"] = S["facing_err_neg"] / S["facing_n"]
+        r["facing_90minus_err_deg"] = S["facing_err_90"] / S["facing_n"]
     r["hunt_steps_per_game"] = S["hunt_steps"] / max(len(g), 1)
     for k in sorted(S):
         if k.startswith("hunt_skip") or k == "hunt_blocked_policy_cast":
@@ -424,6 +447,7 @@ async def main(ck, games, difficulty, cap_s):
     r["raze_orders_per_game"] = S["raze_casts"] / max(len(g), 1)
     r["raze_executed_per_game"] = S["raze_executed"] / max(len(g), 1)
     r["raze_hit_per_game"] = S["raze_hit"] / max(len(g), 1)
+    r["raze_damage_per_game"] = S["raze_damage"] / max(len(g), 1)
     for k in ("follow_mine", "follow_dead_before_impact", "follow_alive_after_impact", "follow_died_at_impact_not_ours"):
         if S[k]:
             r[k] = S[k]

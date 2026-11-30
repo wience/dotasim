@@ -1128,3 +1128,11 @@ not under its tower, and count damage dealt (enemy hp lost) rather than hits. Al
 a win by the 1v1 rules (2 kills or the tier-1 tower end the game without a fort line, scored a draw since
 st1_v1), and W_HP 0.1 for the whole hp difference is worth less than one last hit (0.15): nothing in the reward asks
 for a fight. Changing that is the part with collapse history (hiding), so pilot it short with the watchdog.
+
+Second try, aim ahead (hunt + save_mana + lead=L: the enemy's velocity over the last decision times L sets the
+aim point and the stand point). L=0.6: 12.1 razes a game, 0.9 hits, 135 damage (enemy hp lost within 1 s of a
+raze), 0 kills; L=0.9: 9.8 razes, 0.25 hits, 18 damage, 0.25 kills (2 in 8 games, not from razes). Geometry
+checked: 'facing' matches our direction of travel within 4 degrees (the negated and 90-minus conventions are 90
+off), so the circles are where the script thinks. The unfair bot is out of the circle when the raze goes off on
+over 90% of casts. A scripted raze teacher at this decision rate is not a cheap win; the fight phase needs its own
+design (lockdown or chase by attacks first, combos at point blank, or reward-led discovery with a short pilot).
