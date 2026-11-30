@@ -1155,3 +1155,6 @@ were won. The policy itself loses a quarter of its 10-minute games to the unfair
 draws) never showed that. Distilling the hunt teacher would teach losing fights, so nothing was trained. The fight
 phase needs a teacher that wins trades (combo when the bot is low or far from help, retreat after), or reward-led
 discovery with a short watchdog pilot; the 10-minute win/loss record, not raze hits, is the measure.
+
+Baseline for the fight phase, 24 games of 10 minutes vs unfair (st2_deny2, env winner): 0 wins, 4 losses (at 393,
+399, 503, 597 s), 20 draws. So 1 in 6 games lost, none won; the 8-game '2 losses' was on the high side.
