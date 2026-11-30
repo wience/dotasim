@@ -36,6 +36,7 @@ RAZE = 'raze=1' in sys.argv   # ceiling: cast a ready raze whenever the enemy he
 DISCRETE = 'discrete=1' in sys.argv   # oracle predicts each attacker's next hits from its attack timer
 SF_POINT, SF_PROJ, SF_MOVE, SF_VAR = 0.5, 1200.0, 315.0, 3   # Shadow Fiend: attack point, projectile speed, move speed, damage variance
 LH = next((float(x.split('=')[1]) for x in sys.argv if x.startswith('lh=')), None)   # lead time in seconds
+CAP_S = 300.0
 GAMES = []   # one dict per env instance: final last hits / denies seen
 DEATHS = defaultdict(float)   # (enemy|ally creep, cause) -> count over all games
 
@@ -101,22 +102,29 @@ def follow(self, ws, team, me):
         elif t - t0 > 2.0:
             S["follow_died_at_impact_not_ours"] += 1
             self.follow = None
+    # razes: the enemy's hp fraction from the env cache (survives fog); the baseline is the PREVIOUS decision's value,
+    # since the damage can land on the same tick the cooldown first shows
+    frac = ws.stats.get(5 if team == 2 else 0, {}).get("hp_frac")
     foe = next((u for u in ws.units if u.kind == "hero" and u.team != team), None)
+    if foe is not None and foe.hp_max:
+        self.foe_hp_max = foe.hp_max
     for aid, lvl, cdr, ok in me.abilities:
         if aid in (5059, 5060, 5061):
             was = self.razes.get(aid, (0.0, None))
-            if cdr > 0 and was[0] <= 0:
+            pend = was[1]
+            if cdr > 0 and was[0] <= 0 and self.prev_frac is not None:
                 S["raze_executed"] += 1
-                self.razes[aid] = (cdr, (t, foe.hp if foe is not None and foe.alive else None))
-            else:
-                self.razes[aid] = (cdr, was[1])
-            pend = self.razes[aid][1]
-            if pend and pend[1] is not None and foe is not None and foe.alive and t - pend[0] <= 1.0 and foe.hp < pend[1] - 40:
-                S["raze_hit"] += 1
-                S["raze_damage"] += pend[1] - foe.hp
-                self.razes[aid] = (cdr, None)
-            elif pend and t - pend[0] > 1.0:
-                self.razes[aid] = (cdr, None)
+                pend = [t, self.prev_frac, self.prev_frac]   # cast time, baseline, lowest seen since
+            if pend and frac is not None:
+                pend[2] = min(pend[2], frac)
+                if t - pend[0] > 1.0:
+                    drop = pend[1] - pend[2]
+                    if drop > 0.08:   # one level-1 raze after magic resist is ~67 hp, ~11% of an early hero
+                        S["raze_hit"] += 1
+                        S["raze_damage"] += drop * self.foe_hp_max
+                    pend = None
+            self.razes[aid] = (cdr, pend)
+    self.prev_frac = frac
 
 
 def incoming(ws, now, horizon):
@@ -190,6 +198,7 @@ class Probe(NetPolicy):
         other.fire = None
         other.prev_lat, other.prev_target, other.follow, other.razes = 0.0, None, None, {}
         other.cast_until = 0.0
+        other.prev_frac, other.foe_hp_max = None, 600
         other.foe_track = None
         other.my_track = None
         other.last["ev"] = (other.deaths, other.gains)
@@ -214,7 +223,7 @@ class Probe(NetPolicy):
                     S["facing_err_neg"] += abs((-me.facing - mv + 180) % 360 - 180)
                     S["facing_err_90"] += abs((90 - me.facing - mv + 180) % 360 - 180)
             self.my_track = (me.x, me.y)
-            self.last.update(lh=max(me.last_hits, 0), dn=max(me.denies, 0), k=me.kills)
+            self.last.update(lh=max(me.last_hits, 0), dn=max(me.denies, 0), k=me.kills, t=round(ws.dota_time))
             f = featurize(ws, team)
             h = self.states.get(team, self.net.initial_state(1))
             with torch.inference_mode():
@@ -306,7 +315,8 @@ class Probe(NetPolicy):
                 if foe is None:
                     S["hunt_skip_no_foe"] += 1
                     continue
-                if not me.hp_max or me.hp < 0.4 * me.hp_max:
+                hp_min = float(next((x.split('=')[1] for x in sys.argv if x.startswith('hunt_hp=')), 0.4))
+                if not me.hp_max or me.hp < hp_min * me.hp_max:
                     S["hunt_skip_low_hp"] += 1
                     continue
                 lead = float(next((x.split('=')[1] for x in sys.argv if x.startswith('lead=')), 0))
@@ -322,10 +332,16 @@ class Probe(NetPolicy):
                          if any(a[0] == aid and a[3] for a in me.abilities)]
                 if not ready:
                     S["hunt_skip_no_raze"] += 1
-                    S["hunt_skip_raze_levels_" + "_".join(str(a[1]) for a in me.abilities if a[0] in (5059, 5060, 5061))] += 1
+                    rz = [a for a in me.abilities if a[0] in (5059, 5060, 5061)]
+                    S["hunt_skip_noraze_some_off_cooldown" if any(a[2] <= 0 for a in rz) else "hunt_skip_noraze_all_on_cooldown"] += 1
                     continue
                 if dist > HUNT_R:
                     S["hunt_skip_far"] += 1
+                    continue
+                if 'safe=1' in sys.argv and any(u.kind == "tower" and u.team != team and u.alive and
+                                                (math.hypot(u.x - me.x, u.y - me.y) < 850 or math.hypot(u.x - foe.x, u.y - foe.y) < 850)
+                                                for u in ws.units):
+                    S["hunt_skip_tower"] += 1
                     continue
                 aid, reach, j = min(ready, key=lambda r: abs(dist - r[1]))
                 ang = math.degrees(math.atan2(dy, dx))
@@ -403,11 +419,15 @@ class Probe(NetPolicy):
 
 
 async def main(ck, games, difficulty, cap_s):
+    global CAP_S
+    CAP_S = cap_s
     out = Path("runs/probe_targets"); out.mkdir(parents=True, exist_ok=True)
     policy = Probe(ck, greedy=False)
     matchup = Matchup(heroes={0: SF, 5: SF}, roles={0: "controlled", 5: "valve"}, frames=policy.frames,
                       difficulty=difficulty, cap_s=cap_s)
     fleet = Fleet(min(games, 8), matchup, policy, out / "run")
+    results = []   # (winner team or None, game_time) per finished game, from the env (fort line = 1v1 rules ended it)
+    fleet.on_step = lambda i, obs, done, info: results.append((info.get("winner"), round(info.get("game_time", 0)))) if done else None
     await fleet.run(episodes_per_instance=math.ceil(games / min(games, 8)))
     n = S["steps"]
     r = {"checkpoint": str(ck), "steps": n, "p_attack": S["p_attack"] / n, "p_invalid_ally_target": S["p_invalid_ally"] / n,
@@ -434,6 +454,11 @@ async def main(ck, games, difficulty, cap_s):
     r["games"] = len(g)
     r["mean_last_hits"] = sum(x["lh"] for x in g) / max(len(g), 1)
     r["mean_denies"] = sum(x["dn"] for x in g) / max(len(g), 1)
+    r["per_game_lh_k_d_t"] = " ".join(f"{x['lh']}/{x.get('k', 0)}/{x.get('d', 0)}/{x.get('t', 0)}" for x in g)
+    r["results_winner_time"] = " ".join(f"{w}@{t}" for w, t in results)
+    r["wins_team2"] = sum(1 for w, _ in results if w == 2)   # the controlled hero is Radiant (team 2) in this matchup
+    r["losses"] = sum(1 for w, _ in results if w == 3)
+    r["early_end_games"] = sum(1 for x in g if x.get("t", 0) < CAP_S - 5)
     r["mean_kills"] = sum(x.get("k", 0) for x in g) / max(len(g), 1)
     r["mean_deaths"] = sum(x.get("d", 0) for x in g) / max(len(g), 1)
     if S["facing_n"]:

@@ -8,7 +8,7 @@ OUT=runs/lh_oracle.log
 bash scripts/killservers.sh > /dev/null 2>&1; pkill -9 dota2; sleep 5
 for mode in ${MODES:-oracle=0 oracle=0.15 oracle=0.3}; do
   echo "=== $(date +%H:%M:%S) $mode" | tee -a "$OUT"
-  python scripts/probe_targets.py "$CK" 8 4 ${CAP:-300} ${mode//,/ } 2>&1 | grep -E 'Traceback|Error|games|mean_|forced|deaths_enemy|sticky|clock|hero_attack|cast|foe|raze|follow|hunt|kills|deaths' | tee -a "$OUT"
+  python scripts/probe_targets.py "$CK" 8 4 ${CAP:-300} ${mode//,/ } 2>&1 | grep -E 'Traceback|Error|games|mean_|forced|deaths_enemy|sticky|clock|hero_attack|cast|foe|raze|follow|hunt|kills|per_game|early|results_|wins_|losses|deaths' | tee -a "$OUT"
   pkill -9 dota2; sleep 10
 done
 echo "=== $(date +%H:%M:%S) done" | tee -a "$OUT"

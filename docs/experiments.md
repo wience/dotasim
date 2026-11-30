@@ -1124,10 +1124,10 @@ No teacher that deals damage, so no training was launched (distillation needs a 
 
 What a fight teacher needs, in order: predict the enemy's position at cast time (its velocity from the last
 decisions), keep mana for a combo (two or three razes at one spot), engage only when the enemy is in range and
-not under its tower, and count damage dealt (enemy hp lost) rather than hits. Also open: the reward pays nothing for
-a win by the 1v1 rules (2 kills or the tier-1 tower end the game without a fort line, scored a draw since
-st1_v1), and W_HP 0.1 for the whole hp difference is worth less than one last hit (0.15): nothing in the reward asks
-for a fight. Changing that is the part with collapse history (hiding), so pilot it short with the watchdog.
+not under its tower, and count damage dealt (enemy hp lost) rather than hits. Reward: a win by the 1v1 rules does pay
++1 (the engine destroys the loser's fort, Instance reads the fort line; corrected after first writing it was a
+draw), but no game of ours has reached one, and W_HP 0.1 for the whole hp difference is worth less than one last
+hit (0.15): no dense term asks for a fight. Changing that is the part with collapse history (hiding), so pilot it short with the watchdog.
 
 Second try, aim ahead (hunt + save_mana + lead=L: the enemy's velocity over the last decision times L sets the
 aim point and the stand point). L=0.6: 12.1 razes a game, 0.9 hits, 135 damage (enemy hp lost within 1 s of a
@@ -1136,3 +1136,22 @@ checked: 'facing' matches our direction of travel within 4 degrees (the negated 
 off), so the circles are where the script thinks. The unfair bot is out of the circle when the raze goes off on
 over 90% of casts. A scripted raze teacher at this decision rate is not a cheap win; the fight phase needs its own
 design (lockdown or chase by attacks first, combos at point blank, or reward-led discovery with a short pilot).
+
+Correction and result (same day). The raze hit counter above read the enemy's hp on the tick the cooldown first
+showed, after the damage had landed: hits were undercounted. Fixed (baseline = the previous decision's hp fraction
+from ws.stats, which survives fog; a hit = a drop over 8% within 1 s). The probe also records the env's winner per
+game now (the fort line: the 1v1 rules end the game on 2 kills or the tier-1 tower; the game-ending kill never
+appears in the stream, so per-game kills/deaths undercount by one). 10-minute games vs unfair, 8 each:
+
+| mode | razes | hits | raze damage | wins / losses / draws |
+|---|---|---|---|---|
+| policy (st2_deny2) | 15.9 | 1.1-1.9 | 184-218 | 0 / 2 / 6 |
+| hunt lead 0.6 (engage 1800, hp > 40%) | 13.4 | 11.9 | 1667 | early ends in 5 (losses) |
+| hunt lead 0.6 + no tower + hp > 70%, engage 1200 | 11.6 | 10.1-11 | 1413-1548 | 0 / 4 / 4 |
+
+The aim-ahead hunt lands ~90% of its razes (the earlier '0.9 hits' was the counter), so a scripted raze teacher
+can deal damage. It still loses more often than the policy: the unfair bot heals and wins the trades, and 0 games
+were won. The policy itself loses a quarter of its 10-minute games to the unfair bot; the 5-minute evals (all
+draws) never showed that. Distilling the hunt teacher would teach losing fights, so nothing was trained. The fight
+phase needs a teacher that wins trades (combo when the bot is low or far from help, retreat after), or reward-led
+discovery with a short watchdog pilot; the 10-minute win/loss record, not raze hits, is the measure.
