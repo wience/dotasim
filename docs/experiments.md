@@ -1077,3 +1077,25 @@ So the hero is next to almost every death (2 of 37 happen without it): position 
 low and the creeps finished it; the ledger cannot tell which), 4 to bot denies. The naive scripted timer
 (lh=0/0.5) recovered 2 of them. Next: an oracle that predicts when our hit lands (attack point + projectile flight
 + damage already in flight) to see whether the 11 are recoverable; if yes, distill it like the denies.
+
+## 2026-11-30 last-hit oracles, and the 'human 30 to 38' reference was never human
+
+Oracle modes in `scripts/probe_targets.py` (st2_deny2 positions, a script picks target and moment; 8 games vs unfair
+each, mean last hits): oracle=L (hit lands after L + cooldown + walk + attack point + projectile flight, hp minus
+dps x that time inside one minimum hit after melee armor) 19.6 / 17.1 / 17.75 at L = 0 / 0.15 / 0.3; sticky=1
+(fire once, no-ops until the attack launches: no re-issued orders) 15.9 / 15.5, launch 0.66 s after the order;
+discrete=1 (each attacker's next hits from its attack timer) 19.6 sticky, 20.1 / 17.5 plain. Sticky: ~30 launches a
+game predicted lethal, ~16 last hits, so these scripts are wrong half the time and bound nothing; not a ceiling.
+The hero throws ~44 attacks a game (enemy creeps: 23 low, 7 high hp; allied creeps 14), so it is not auto-attacking
+the wave into our creeps' hands. An independent review found bugs in the first versions (attack launches classified
+from the next decision's state, the oracle adding the attack point on top of the cooldown, the bot's counters frozen
+in fog, raze orders counted as casts); fixed before the runs below. last_attack_time is on the game_time clock (all
+33k measured ticks), not dota_time as worldstate.py says; attacks_per_second is an int32 in the proto, so creep and
+tower rates (and feature 16) are truncated.
+
+The reference. data/sf_mirror_v1 (the BC demos) is Valve bot vs Valve bot, difficulty 4, 10-minute cap. The '30 to
+38 last hits' quoted since October as human is those bots at the END of 10-minute games. At dota_time 300 the same
+demo bots have 6 to 25 (median about 17, first 12 games). Our 19 to 20 at five minutes is already at the demo
+bots' level. What the demos have and our policies never had: games that end early on kills (t_end 359, 484, 485,
+497 s in the first 12). Every eval of ours ends at the cap with 0 kills (24 games: 0 kills, 1 death); the policy
+casts with probability 0.008 per decision though a raze is ready on 60% of decisions.

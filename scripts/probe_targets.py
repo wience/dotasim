@@ -4,7 +4,9 @@ allied creeps under half hp, allied units it cannot attack (creeps at half hp or
 last-hittable enemy creeps, and the rest. Usage (WSL):
   python scripts/probe_targets.py <checkpoint> [games] [difficulty] [cap_s] [force=K] [lh=T]
 lh=T: last-hit ceiling. Whenever an enemy creep within 900 will be inside one hit T seconds from now (hp minus the
-dps already on it times T), attack the lowest such creep instead of the policy's action. Overrides force=."""
+dps already on it times T), attack the lowest such creep instead of the policy's action. Overrides force=.
+oracle=L: predictive last hit. Our hit lands after L + attack cooldown left + walk into range + attack point + projectile
+flight; attack the creep whose hp minus the dps on it over that time is in (0, our minimum damage after armor]."""
 import asyncio
 import json
 import math
@@ -26,6 +28,11 @@ from dotasim.train.rollout import Fleet
 
 S = defaultdict(float)
 FORCE = float(next((x.split('=')[1] for x in sys.argv if x.startswith('force=')), 0))   # force=K: attack allied creeps under half hp with hp <= K x my damage
+ORACLE = next((float(x.split('=')[1]) for x in sys.argv if x.startswith('oracle=')), None)   # extra latency, s
+STICKY = 'sticky=1' in sys.argv   # oracle fires once, then no-ops until the attack launches (no re-issued orders)
+RAZE = 'raze=1' in sys.argv   # ceiling: cast a ready raze whenever the enemy hero is inside its circle
+DISCRETE = 'discrete=1' in sys.argv   # oracle predicts each attacker's next hits from its attack timer
+SF_POINT, SF_PROJ, SF_MOVE, SF_VAR = 0.5, 1200.0, 315.0, 3   # Shadow Fiend: attack point, projectile speed, move speed, damage variance
 LH = next((float(x.split('=')[1]) for x in sys.argv if x.startswith('lh=')), None)   # lead time in seconds
 GAMES = []   # one dict per env instance: final last hits / denies seen
 DEATHS = defaultdict(float)   # (enemy|ally creep, cause) -> count over all games
@@ -37,12 +44,21 @@ def ledger(self, ws, team, me):
     logged with their time: they lag the death by a tick or more, so they are matched afterwards."""
     lh, dn = max(me.last_hits, 0), max(me.denies, 0)
     t = ws.game_time
-    foe = next((u for u in ws.units if u.kind == "hero" and u.team != team), None)
-    blh, bdn = (max(getattr(foe, "last_hits", -1), 0), max(getattr(foe, "denies", -1), 0)) if foe else (self.prev_blh, self.prev_bdn)
+    fst = ws.stats.get(5 if team == 2 else 0, {})   # the bot's counters, kept by the env whether or not it is in vision
+    blh = max(fst.get("last_hits", self.prev_blh), 0)
+    bdn = max(fst.get("denies", self.prev_bdn), 0)
     if self.prev:
         self.gains += ([(t, "enemy", "mine")] * max(lh - self.prev_lh, 0) + [(t, "ally", "mine")] * max(dn - self.prev_dn, 0)
                        + [(t, "ally", "bot")] * max(blh - self.prev_blh, 0) + [(t, "enemy", "bot")] * max(bdn - self.prev_bdn, 0))
     self.prev_blh, self.prev_bdn = blh, bdn
+    if self.prev and me.last_attack_time > 0 and me.last_attack_time != self.prev_lat:   # the hero launched an attack
+        tg = self.prev_target   # the projectile can land before this decision: read the target as it was last time
+        kind = "none" if tg is None else f"{'enemy' if tg.team != team else 'ally'}_{tg.kind}"
+        if tg is not None and tg.kind == "creep" and tg.hp_max:
+            kind += "_low" if tg.hp <= me.attack_damage * 1.5 else "_high"
+        S[f"hero_attack_{kind}"] += 1
+    self.prev_lat = me.last_attack_time
+    self.prev_target = next((u for u in ws.units if u.handle == me.attack_target_handle), None)
     cur, hit_by = {}, defaultdict(set)
     for u in ws.units:
         if u.alive and u.attack_target_handle and u.kind == "hero":
@@ -57,6 +73,65 @@ def ledger(self, ws, team, me):
             frac = u.hp / u.hp_max if u.hp_max else 0.0
             self.deaths.append((t, "enemy" if u.team != team else "ally", frac, d, hb))
     self.prev, self.prev_lh, self.prev_dn = cur, lh, dn
+
+
+def follow(self, ws, team, me):
+    """After a sticky oracle launch: did the creep die to us (our last-hit counter rose), die to someone else first
+    (fired too late, or its hp fell faster than predicted), or survive our hit for a second (fired too early, or our
+    damage overestimated)? Razes: executed = the raze went on cooldown; hit = the enemy hero lost hp within 1 s."""
+    t = ws.game_time
+    if self.follow:
+        h, t0, lh0, hp0 = self.follow
+        u = next((u for u in ws.units if u.handle == h and u.alive), None)
+        if max(me.last_hits, 0) > lh0:
+            S["follow_mine"] += 1
+            self.follow = None
+        elif t - t0 > 1.5:   # the counter lags the death: give it 1.5 s before calling the death someone else's
+            S["follow_survived" if u is not None else "follow_died_other"] += 1
+            if u is not None:
+                S["follow_survived_hp_left"] += u.hp
+            self.follow = None
+    foe = next((u for u in ws.units if u.kind == "hero" and u.team != team), None)
+    for aid, lvl, cdr, ok in me.abilities:
+        if aid in (5059, 5060, 5061):
+            was = self.razes.get(aid, (0.0, None))
+            if cdr > 0 and was[0] <= 0:
+                S["raze_executed"] += 1
+                self.razes[aid] = (cdr, (t, foe.hp if foe is not None and foe.alive else None))
+            else:
+                self.razes[aid] = (cdr, was[1])
+            pend = self.razes[aid][1]
+            if pend and pend[1] is not None and foe is not None and foe.alive and t - pend[0] <= 1.0 and foe.hp < pend[1] - 40:
+                S["raze_hit"] += 1
+                self.razes[aid] = (cdr, None)
+            elif pend and t - pend[0] > 1.0:
+                self.razes[aid] = (cdr, None)
+
+
+def incoming(ws, now, horizon):
+    """Damage each unit takes in (now, now + horizon], counted hit by hit: every unit attacking it lands its next
+    attacks at last_attack_time + k / attacks_per_second (+ projectile flight for ranged creeps and towers).
+    Melee lane creeps (armor 2) take 0.893 of it."""
+    out = {}
+    for a in ws.units:
+        if not (a.alive and a.attack_target_handle and a.attacks_per_second > 0 and a.last_attack_time > 0):
+            continue
+        tgt = next((u for u in ws.units if u.handle == a.attack_target_handle), None)
+        if tgt is None:
+            continue
+        period = 1.0 / a.attacks_per_second
+        travel = (math.hypot(tgt.x - a.x, tgt.y - a.y) / (750.0 if a.kind == "tower" else 900.0)
+                  if ("ranged" in a.name or a.kind == "tower") else 0.0)
+        hit = a.last_attack_time + travel
+        while hit <= now:
+            hit += period
+        n = 0
+        while hit <= now + horizon:
+            n += 1
+            hit += period
+        if n:
+            out[tgt.handle] = out.get(tgt.handle, 0.0) + n * a.attack_damage * (0.893 if "melee" in tgt.name else 1.0)
+    return out
 
 
 def settle(deaths, gains):
@@ -101,6 +176,8 @@ class Probe(NetPolicy):
         other.last = {}
         other.prev, other.prev_lh, other.prev_dn, other.prev_blh, other.prev_bdn = {}, 0, 0, 0, 0
         other.deaths, other.gains = [], []
+        other.fire = None
+        other.prev_lat, other.prev_target, other.follow, other.razes = 0.0, None, None, {}
         other.last["ev"] = (other.deaths, other.gains)
         GAMES.append(other.last)
         return other
@@ -110,9 +187,11 @@ class Probe(NetPolicy):
             me = ws.hero_of(team)
             if me is not None:
                 ledger(self, ws, team, me)
+                self.last["d"] = ws.player_deaths.get(0 if team == 2 else 5, self.last.get("d", 0))
+                follow(self, ws, team, me)
             if me is None or not me.alive:
                 continue
-            self.last.update(lh=max(me.last_hits, 0), dn=max(me.denies, 0))
+            self.last.update(lh=max(me.last_hits, 0), dn=max(me.denies, 0), k=me.kills)
             f = featurize(ws, team)
             h = self.states.get(team, self.net.initial_state(1))
             with torch.inference_mode():
@@ -124,6 +203,14 @@ class Probe(NetPolicy):
             g = groups(f, ws, team)
             S["steps"] += 1
             S["p_attack"] += p_att
+            S["p_cast"] += float(lp["type"][0, 3:].exp().sum())
+            S["castable_steps"] += float(f.type_mask[3:].any())
+            foe = next((u for u in ws.units if u.kind == "hero" and u.team != team and u.alive), None)
+            if foe is not None:
+                fd = math.hypot(foe.x - me.x, foe.y - me.y)
+                S["foe_visible_steps"] += 1
+                S["foe_within_700_steps"] += float(fd < 750)
+                S["p_cast_foe_within_700"] += float(lp["type"][0, 3:].exp().sum()) * (fd < 750)
             S["p_invalid_ally"] += p_att * pt[g["invalid_ally"]].sum()
             for k in ("deny", "lasthit"):
                 if g[k].any():
@@ -162,6 +249,76 @@ class Probe(NetPolicy):
                     c = min(cands, key=lambda u: u.hp)
                     acts[team] = Action("attack", c.x, c.y, c.name)
                     S["forced_lh"] += 1
+        if RAZE:
+            for team, ws in obs.items():
+                me = ws.hero_of(team)
+                foe = next((u for u in ws.units if u.kind == "hero" and u.team != team and u.alive), None)
+                if me is None or not me.alive or foe is None:
+                    continue
+                c, sn = math.cos(math.radians(me.facing)), math.sin(math.radians(me.facing))
+                ready = {a[0]: a[3] for a in me.abilities}
+                for j, (aid, reach) in enumerate(zip((5059, 5060, 5061), (200, 450, 700))):
+                    if ready.get(aid) and math.hypot(me.x + c * reach - foe.x, me.y + sn * reach - foe.y) < 200:
+                        acts[team] = Action("cast", me.x, me.y, f"nevermore_shadowraze{j + 1}")
+                        S["raze_casts"] += 1
+                        break
+        if ORACLE is not None:   # predictive last hit: when will our hit land, and what will the creep have left then?
+            dps = {}
+            ws0 = next(iter(obs.values()))
+            for u in ws0.units:
+                if u.alive and u.attack_target_handle:
+                    dps[u.attack_target_handle] = dps.get(u.attack_target_handle, 0.0) + u.attack_damage * _attack_rate(u)
+            for team, ws in obs.items():
+                me = ws.hero_of(team)
+                if me is None or not me.alive:
+                    continue
+                if STICKY and self.fire:
+                    h, t0, lat0 = self.fire
+                    if me.last_attack_time != lat0:
+                        tgt = next((u for u in ws.units if u.handle == h), None)
+                        self.follow = (h, ws.game_time, max(me.last_hits, 0), tgt.hp if tgt else 0)
+                        S["launch_n"] += 1
+                        S["launch_s"] += ws.game_time - t0
+                        self.fire = None
+                        acts[team] = Action()
+                        continue
+                    if not any(u.handle == h and u.alive for u in ws.units) or ws.game_time - t0 > 2.0:
+                        S["fire_lost"] += 1
+                        self.fire = None
+                    else:
+                        acts[team] = Action()
+                        continue
+                rate = _attack_rate(me)
+                cd = max(0.0, 1.0 / rate - (ws.game_time - me.last_attack_time)) if me.last_attack_time > 0 and rate > 0 else 0.0
+                point = SF_POINT / me.attack_speed if me.attack_speed > 0 else SF_POINT
+                # which clock last_attack_time is on: the one where attacking creeps last swung 0-3 s ago
+                gaps = [(ws.game_time - a.last_attack_time, ws.dota_time - a.last_attack_time) for a in ws.units
+                        if a.alive and a.kind == "creep" and a.attack_target_handle and a.last_attack_time > 0]
+                use_dota = bool(gaps) and sum(0 <= g[1] < 3 for g in gaps) > sum(0 <= g[0] < 3 for g in gaps)
+                S["clock_dota" if use_dota else "clock_game"] += bool(gaps)
+                now = ws.dota_time if use_dota else ws.game_time
+                cd = max(0.0, 1.0 / rate - (now - me.last_attack_time)) if me.last_attack_time > 0 and rate > 0 else 0.0
+                best = None
+                for u in ws.units:
+                    if not (u.alive and u.team != team and u.kind == "creep" and u.hp > 0):
+                        continue
+                    d = math.hypot(u.x - me.x, u.y - me.y)
+                    if d > 900:
+                        continue
+                    t = ORACLE + max(cd, point) + max(0.0, d - me.attack_range) / SF_MOVE + min(d, me.attack_range) / SF_PROJ
+                    if DISCRETE:
+                        left = u.hp - incoming(ws, now, t).get(u.handle, 0.0)
+                    else:
+                        left = u.hp - t * dps.get(u.handle, 0.0)
+                    dmg = (me.attack_damage - SF_VAR) * (0.893 if "melee" in u.name else 1.0)   # melee lane creeps: armor 2
+                    if 0 < left <= dmg and (best is None or left < best[0]):
+                        best = (left, u)
+                if best:
+                    u = best[1]
+                    acts[team] = Action("attack", u.x, u.y, u.name)
+                    S["forced_lh"] += 1
+                    if STICKY:
+                        self.fire = (u.handle, ws.game_time, me.last_attack_time)
         return acts
 
 
@@ -179,10 +336,32 @@ async def main(ck, games, difficulty, cap_s):
     g = [x for x in GAMES if "lh" in x]
     for x in g:
         settle(*x["ev"])
+    r["p_cast"] = S["p_cast"] / n
+    r["frac_steps_castable"] = S["castable_steps"] / n
+    r["frac_steps_foe_within_750"] = S["foe_within_700_steps"] / n
+    r["p_cast_when_foe_within_750"] = S["p_cast_foe_within_700"] / max(S["foe_within_700_steps"], 1)
     r["bot_target_visible_steps"] = S["bot_target_visible"]
+    for k in sorted(S):
+        if k.startswith("hero_attack_"):
+            r[f"{k}_per_game"] = S[k] / max(len(g), 1)
+    if S["clock_dota"] or S["clock_game"]:
+        r["clock_dota_ticks"], r["clock_game_ticks"] = S["clock_dota"], S["clock_game"]
+    if S["launch_n"] or S["fire_lost"]:
+        r["sticky_launches"], r["sticky_lost"] = S["launch_n"], S["fire_lost"]
+        r["sticky_mean_launch_s"] = S["launch_s"] / max(S["launch_n"], 1)
     r["games"] = len(g)
     r["mean_last_hits"] = sum(x["lh"] for x in g) / max(len(g), 1)
     r["mean_denies"] = sum(x["dn"] for x in g) / max(len(g), 1)
+    r["mean_kills"] = sum(x.get("k", 0) for x in g) / max(len(g), 1)
+    r["mean_deaths"] = sum(x.get("d", 0) for x in g) / max(len(g), 1)
+    r["raze_orders_per_game"] = S["raze_casts"] / max(len(g), 1)
+    r["raze_executed_per_game"] = S["raze_executed"] / max(len(g), 1)
+    r["raze_hit_per_game"] = S["raze_hit"] / max(len(g), 1)
+    for k in ("follow_mine", "follow_died_other", "follow_survived"):
+        if S[k]:
+            r[k] = S[k]
+    if S["follow_survived"]:
+        r["follow_survived_mean_hp_left"] = S["follow_survived_hp_left"] / S["follow_survived"]
     ng = max(len(g), 1)
     for (side, cause), v in sorted(DEATHS.items()):
         r[f"deaths_{side}_{cause}_per_game"] = v / ng
