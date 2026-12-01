@@ -21,7 +21,8 @@ from dotasim.data.record import SF
 from dotasim.env.channel import Action
 from dotasim.env.env import Matchup
 from dotasim.model.features import _attack_rate, featurize
-from dotasim.model.labels import ATTACK
+from dotasim.model.features import canon_sign
+from dotasim.model.labels import ATTACK, MOVE, N_DIRS, direction_bin
 from dotasim.model.net import masked_log_probs
 from dotasim.train.policy import NetPolicy
 from dotasim.train.rollout import Fleet
@@ -43,6 +44,7 @@ FLEE = next((float(x.split('=')[1]) for x in sys.argv if x.startswith('flee=')),
 FLEE_UP = float(next((x.split('=')[1] for x in sys.argv if x.startswith('flee_up=')), 0.8))   # ... until over this
 CAP_S = 300.0
 GAMES = []   # one dict per env instance: final last hits / denies seen
+RESULTS: list = []   # filled by fleet.on_step in main
 DEATHS = defaultdict(float)   # (enemy|ally creep, cause) -> count over all games
 
 
@@ -264,6 +266,12 @@ class Probe(NetPolicy):
             S["p_attack"] += p_att
             S["p_cast"] += float(lp["type"][0, 3:].exp().sum())
             S["castable_steps"] += float(f.type_mask[3:].any())
+            if me.hp < 0.5 * me.hp_max:   # flee compliance: the policy's own p(move toward our fountain) when under half hp
+                sg = canon_sign(team)
+                b = direction_bin(sg * ((-7000.0 if team == 2 else 7000.0) - me.x), sg * ((-6500.0 if team == 2 else 6400.0) - me.y))
+                pd = lp["dir"][0].exp()
+                S["low_steps"] += 1
+                S["p_flee"] += float(lp["type"][0, MOVE].exp()) * float(sum(pd[(b + k) % N_DIRS] for k in (-1, 0, 1)))
             foe = next((u for u in ws.units if u.kind == "hero" and u.team != team and u.alive), None)
             if foe is not None:
                 fd = math.hypot(foe.x - me.x, foe.y - me.y)
@@ -500,7 +508,7 @@ async def main(ck, games, difficulty, cap_s):
     matchup = Matchup(heroes={0: SF, 5: SF}, roles={0: "controlled", 5: "valve"}, frames=policy.frames,
                       difficulty=difficulty, cap_s=cap_s)
     fleet = Fleet(min(games, 8), matchup, policy, out / "run")
-    results = []   # (winner team or None, game_time) per finished game, from the env (fort line = 1v1 rules ended it)
+    results = RESULTS   # (winner team or None, game_time) per finished game, from the env (fort line = 1v1 rules ended it)
     fleet.on_step = lambda i, obs, done, info: results.append((info.get("winner"), round(info.get("game_time", 0)))) if done else None
     await fleet.run(episodes_per_instance=math.ceil(games / min(games, 8)))
     n = S["steps"]
@@ -511,6 +519,9 @@ async def main(ck, games, difficulty, cap_s):
     for x in g:
         settle(*x["ev"])
     r["p_cast"] = S["p_cast"] / n
+    r["flee_compliance"] = S["p_flee"] / max(S["low_steps"], 1)   # p(move within one bin of home) under 50% hp
+    r["low_hp_s_per_game"] = S["low_steps"] * 0.167 / max(len([x for x in GAMES if "lh" in x]), 1)
+    r["deaths_incl_final"] = (sum(x.get("d", 0) for x in GAMES if "lh" in x) + sum(1 for w, _ in RESULTS if w == 3)) / max(len([x for x in GAMES if "lh" in x]), 1)
     r["frac_steps_castable"] = S["castable_steps"] / n
     r["frac_steps_foe_visible"] = S["foe_visible_steps"] / n
     r["foe_dist_hist"] = {k[9:]: S[k] / max(S["foe_visible_steps"], 1) for k in sorted(S) if k.startswith("foe_dist_")}
