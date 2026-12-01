@@ -4,8 +4,8 @@
 # distill (CE on flee decisions + KL elsewhere), then 6 x 8-game probes of the student, unforced.
 # Run inside WSL: wsl.exe -d Ubuntu -- bash /mnt/c/Users/ADMIN/Documents/GitHub/dotasim/scripts/run_flee_distill.sh
 cd /mnt/c/Users/ADMIN/Documents/GitHub/dotasim || exit 1
-export PATH="$HOME/dotasim-venv/bin:$PATH" PYTHONPATH="$PWD" TEACHER="flee=0.5"
-D=runs/flee_distill; mkdir -p $D; LOG=$D/run.log
+export PATH="$HOME/dotasim-venv/bin:$PATH" PYTHONPATH="$PWD" TEACHER="${TEACHER:-flee=0.5}"
+D=${D:-runs/flee_distill}; mkdir -p $D; LOG=$D/run.log
 bash scripts/killservers.sh > /dev/null 2>&1; pkill -9 dota2; sleep 5
 for k in 1 2; do
   echo "=== $(date +%H:%M:%S) collect f$k" | tee -a $LOG

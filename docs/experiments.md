@@ -1258,3 +1258,15 @@ hits, so 15 fewer losses per 100 games is worth ~1 last hit a game.
 | flee rule 0.5 | 1 | 0.15 | 40.0 |
 | flee student | 1 | 0.21 | 34.8 |
 | flee student + 20 PPO | 3 | 0.23 | 35.4 |
+
+**Where the student's farm goes** (probe `home_s_per_game`: seconds a game within 3000 of our fountain, including
+the walk out at the start; `flee_up=` sets the release level). 24 games each:
+
+| | losses | last hits | seconds in base |
+|---|---|---|---|
+| rule flee=0.5, release 0.8 | 0 | 42.1 | 37 |
+| rule flee=0.5, release 0.5 | 0 | 39.7 | 23 |
+| flee student (release 0.8 labels) | 1 | 37.5 | 58 |
+
+The student spends ~20 s a game longer in base than its teacher: the 50-80% hysteresis is hidden state. Next:
+runs/flee_distill2, distilled from the release-0.5 rule, whose labels depend only on hp.
