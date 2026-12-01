@@ -1270,3 +1270,9 @@ the walk out at the start; `flee_up=` sets the release level). 24 games each:
 
 The student spends ~20 s a game longer in base than its teacher: the 50-80% hysteresis is hidden state. Next:
 runs/flee_distill2, distilled from the release-0.5 rule, whose labels depend only on hp.
+
+**Flee student 2** (runs/flee_distill2/policy.pt: TEACHER="flee=0.5 flee_up=0.5", 16 games, 2,532 taught moves,
+1000 steps). Unforced, 48 games of 10 minutes vs unfair: **1 loss (2%), deaths 0.25/game, last hits 40.7, denies
+18.2, 26 s a game in base**. Base st2_deny2 on the same measure: 9 losses (19%), 0.58 deaths, 39.6 last hits. The
+hp-only labels fixed the student's stay-home cost; this checkpoint replaces st2_deny2 as the best policy. Still 0
+wins: every non-lost game is a draw at the cap.
