@@ -1276,3 +1276,9 @@ runs/flee_distill2, distilled from the release-0.5 rule, whose labels depend onl
 18.2, 26 s a game in base**. Base st2_deny2 on the same measure: 9 losses (19%), 0.58 deaths, 39.6 last hits. The
 hp-only labels fixed the student's stay-home cost; this checkpoint replaces st2_deny2 as the best policy. Still 0
 wins: every non-lost game is a draw at the cap.
+
+Correction (same day): a second probe of flee student 2 (3 x 8 games, with the new gauges, which only read) lost
+4 of 24, against 1 of 48 the first time. Pooled: 5 of 72 (7%). Pooled base (st2_deny2 and the policy batches
+since 11-30): 21 of 104 (20%). The flee gain is real but nearer 20% -> 7% than 19% -> 2%. New probe gauges:
+`flee_compliance` (policy's p(move within one direction bin of home) on alive decisions under 50% hp; student 2:
+0.76, 0.68, 0.66) and `deaths_incl_final` (player_deaths plus the unseen game-ending death; student 2: 0.38-0.63).
