@@ -265,6 +265,7 @@ class Probe(NetPolicy):
                     S[f"p_target_low_ally_given_attack_when_{k}"] += pt[g["low_ally"]].sum()
             S["steps_low_ally"] += float(g["low_ally"].any() or g["deny"].any())
         acts = super().act(obs)
+        self.policy_acts = dict(acts)   # what the policy itself chose: anything else in acts was overridden (fight_distill reads it)
         if FORCE:   # ceiling test: whenever a creep is deniable (feature 18), attack the lowest one instead
             for team, ws in obs.items():
                 me = ws.hero_of(team)
