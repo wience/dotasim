@@ -236,6 +236,17 @@ class Probe(NetPolicy):
                     S["facing_err_90"] += abs((90 - me.facing - mv + 180) % 360 - 180)
             self.my_track = (me.x, me.y)
             self.last.update(lh=max(me.last_hits, 0), dn=max(me.denies, 0), k=me.kills, t=round(ws.dota_time))
+            # end-of-game snapshot (the ending death/tower never reaches the stream: the last tick before it is the evidence)
+            tw = lambda tm: next((u for u in ws.units if u.kind == "tower" and u.team == tm and u.alive and "tower1_mid" in u.name), None)
+            own_t, foe_t, foe = tw(team), tw(5 - team), ws.hero_of(5 - team)
+            on_me = [u.kind for u in ws.units if u.team != team and u.alive and u.attack_target_handle == me.handle]
+            self.last["end"] = (f"hp{me.hp / max(me.hp_max, 1):.2f}/tw{(own_t.hp / own_t.hp_max) if own_t else 0:.2f}"
+                                f"/ftw{(foe_t.hp / foe_t.hp_max) if foe_t else 0:.2f}"
+                                f"/dh{math.hypot(foe.x - me.x, foe.y - me.y) if foe is not None and foe.alive else -1:.0f}"
+                                f"/dt{math.hypot(foe_t.x - me.x, foe_t.y - me.y) if foe_t else -1:.0f}"
+                                f"/on:{on_me.count('hero')}h{on_me.count('tower')}t{len(on_me) - on_me.count('hero') - on_me.count('tower')}c")
+            if me.hp < 0.3 * me.hp_max:   # last time we were low: the same picture, kept if the final tick is a respawn
+                self.last["low"] = self.last["end"]
             f = featurize(ws, team)
             h = self.states.get(team, self.net.initial_state(1))
             with torch.inference_mode():
@@ -501,6 +512,7 @@ async def main(ck, games, difficulty, cap_s):
         f"{x.get('minf', 1):.2f}/{x.get('low_s', 0):.0f}/{x.get('lvl', 0)}/{x.get('rz', '')}/fd{x.get('fd', 0)}" for x in g)
     r["per_game_lh_k_d_t"] = " ".join(f"{x['lh']}/{x.get('k', 0)}/{x.get('d', 0)}/{x.get('t', 0)}" for x in g)
     r["results_winner_time"] = " ".join(f"{w}@{t}" for w, t in results)
+    r["per_game_end"] = " | ".join(f"t{x.get('t', 0)} d{x.get('d', 0)} {x.get('end', '')} low:{x.get('low', '-')}" for x in g)
     r["wins_team2"] = sum(1 for w, _ in results if w == 2)   # the controlled hero is Radiant (team 2) in this matchup
     r["losses"] = sum(1 for w, _ in results if w == 3)
     r["early_end_games"] = sum(1 for x in g if x.get("t", 0) < CAP_S - 5)

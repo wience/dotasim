@@ -10,6 +10,7 @@ Usage (WSL, 8 games per collect: the probe has no per-episode reset):
   python scripts/fight_distill.py train <checkpoint> <data.npz>[,<data2.npz>...] <out.pt> [steps]"""
 import asyncio
 import math
+import os
 import sys
 from pathlib import Path
 
@@ -137,10 +138,14 @@ def train(ck_path: Path, data: list[Path], out: Path, steps: int) -> None:
             pc = lp_t["type"].gather(1, ty.unsqueeze(1)).squeeze(1).exp()
             print(f"step {step}: p(teacher type) {pc.mean():.3f} (cast {pc[cast].mean() if cast.any() else float('nan'):.3f})"
                   f"  ce {loss_ce:.3f}  kl(other) {loss_kl:.4f}", flush=True)
-    with torch.no_grad():   # over every taught row, not one batch
-        pc = torch.cat([batch(i)["type"].gather(1, d["l_type"][i].unsqueeze(1)).squeeze(1).exp() for i in t_idx.split(512)])
-    is_c = d["l_type"][t_idx] >= CAST_BASE
-    print(f"final p(teacher type) {pc.mean():.3f}, on casts {pc[is_c].mean():.3f} ({int(is_c.sum())} casts)")
+    for name, dd in [("train", d)] + [(f"held-out {p}", {k: torch.from_numpy(v) for k, v in np.load(p).items()})
+                                       for p in filter(None, [os.environ.get("HOLDOUT")])]:
+        ti = torch.nonzero(dd["l_type"] >= 0).squeeze(1)
+        with torch.no_grad():   # over every taught row, not one batch
+            pc = torch.cat([masked_log_probs(net(dd["units"][i], dd["mask"][i], dd["hero"][i], dd["h"][i])[0], dd["tmask"][i])
+                            ["type"].gather(1, dd["l_type"][i].unsqueeze(1)).squeeze(1).exp() for i in ti.split(512)])
+        is_c = dd["l_type"][ti] >= CAST_BASE
+        print(f"final ({name}) p(teacher type) {pc.mean():.3f}, on casts {pc[is_c].mean():.3f} ({int(is_c.sum())} casts)")
     ck["state_dict"] = net.state_dict()
     out.parent.mkdir(parents=True, exist_ok=True)
     torch.save(ck, out)
