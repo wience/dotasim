@@ -4,7 +4,7 @@
 cd /mnt/c/Users/ADMIN/Documents/GitHub/dotasim || exit 1
 export PATH="$HOME/dotasim-venv/bin:$PATH" PYTHONPATH="$PWD"
 CK=${CK:-runs/st2_deny2/policy.pt}
-OUT=runs/lh_oracle.log
+OUT=${OUT:-runs/lh_oracle.log}
 bash scripts/killservers.sh > /dev/null 2>&1; pkill -9 dota2; sleep 5
 for mode in ${MODES:-oracle=0 oracle=0.15 oracle=0.3}; do
   echo "=== $(date +%H:%M:%S) $mode" | tee -a "$OUT"

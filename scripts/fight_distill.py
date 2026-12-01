@@ -105,6 +105,7 @@ def train(ck_path: Path, data: list[Path], out: Path, steps: int) -> None:
     d = {k: torch.from_numpy(np.concatenate([p[k] for p in parts])) for k in parts[0].files}
     taught = d["l_type"] >= 0
     t_idx, o_idx = torch.nonzero(taught).squeeze(1), torch.nonzero(~taught).squeeze(1)
+    c_idx = torch.nonzero(d["l_type"] >= CAST_BASE).squeeze(1)   # ~2% of taught: oversampled to a quarter of each batch
     opt = torch.optim.Adam(net.parameters(), lr=1e-4)
     kl = lambda new, old: (old.exp() * (old - new)).masked_fill(old.isinf(), 0).sum(-1).mean()
 
@@ -113,7 +114,7 @@ def train(ck_path: Path, data: list[Path], out: Path, steps: int) -> None:
         return masked_log_probs(logits, d["tmask"][idx])
 
     for step in range(steps + 1):
-        bt = t_idx[torch.randint(len(t_idx), (128,))]
+        bt = torch.cat([t_idx[torch.randint(len(t_idx), (96,))], c_idx[torch.randint(len(c_idx), (32,))]])
         bo = o_idx[torch.randint(len(o_idx), (256,))]
         lp_t, lp_o = batch(bt), batch(bo)
         ty = d["l_type"][bt]
@@ -136,6 +137,10 @@ def train(ck_path: Path, data: list[Path], out: Path, steps: int) -> None:
             pc = lp_t["type"].gather(1, ty.unsqueeze(1)).squeeze(1).exp()
             print(f"step {step}: p(teacher type) {pc.mean():.3f} (cast {pc[cast].mean() if cast.any() else float('nan'):.3f})"
                   f"  ce {loss_ce:.3f}  kl(other) {loss_kl:.4f}", flush=True)
+    with torch.no_grad():   # over every taught row, not one batch
+        pc = torch.cat([batch(i)["type"].gather(1, d["l_type"][i].unsqueeze(1)).squeeze(1).exp() for i in t_idx.split(512)])
+    is_c = d["l_type"][t_idx] >= CAST_BASE
+    print(f"final p(teacher type) {pc.mean():.3f}, on casts {pc[is_c].mean():.3f} ({int(is_c.sum())} casts)")
     ck["state_dict"] = net.state_dict()
     out.parent.mkdir(parents=True, exist_ok=True)
     torch.save(ck, out)
