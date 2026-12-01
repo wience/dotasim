@@ -1196,3 +1196,44 @@ cannot produce the +1 the terminal reward pays; distilled alone, the pokes are p
 hp difference, which the bot heals back to zero, while the last hits they cost are kept. Options for the user:
 distill the duel teacher and run a short PPO pilot anyway (measure 10-minute W/L on 8-game batches), or a reward
 pilot first (a kill or damage term), or teach finishing (requiem, items, or chasing out of vision).
+
+## 2026-12-01/02 duel distill + PPO pilot; what a loss is; the flee rule
+
+User away 3 days ("run and make decisions"). All numbers: 10-minute games vs unfair, 8-game batches.
+
+**Duel distill.** `scripts/fight_distill.py` with the duel teacher, 16 games collected (66,029 decisions, 7,706
+taught: 2,406 none, 4,999 move, 144 attack, 157 cast). The first 400-step train never learned the casts (p(cast) on
+teacher casts 0.00-0.28 across checkpoints: 2-3 casts per 128-row batch), so casts are now oversampled to a quarter
+of each taught batch, 1000 steps: p(cast) 0.75 on the training rows, KL elsewhere 0.08. Held out (train on c1,
+score c2): 0.33 against 0.88 in-sample, so partly memorised, still ~40 x the policy's 0.008.
+
+| checkpoint | games | losses | last hits | raze hits/game |
+|---|---|---|---|---|
+| st2_deny2 (base) | 48 | 9 (19%) | 39.6 | 0.9-1.1 |
+| fight_distill | 24 | 6 (25%) | 30.7 | 3.7 |
+| fight_pilot (20 PPO it. from it, cap 600) | 24 | 5 (21%) | 31.5 | 2.3 |
+
+The distill cost ~9 last hits and moved nothing; PPO under the default reward wore the casts back down (3.7 -> 2.3
+hits), as expected: hp shaping is worth less than one last hit and nothing pays a kill. Pilot iteration outcomes
+vs the bot: 0 wins, 1-5 losses per 8. Earlier arm comparisons (policy 8/32, duel teacher 6/48) were never
+distinguishable at these sizes: separating 12.5% from 25% takes ~150 games per arm.
+
+**What a loss is.** The pilot's iteration-10 eval lost 5 of 12 to the *passive* bot (difficulty 0) too, so losses
+were not fights. The probe now prints `per_game_end`: on the last tick (the ending death never reaches the stream)
+and the last time we were under 30% hp: own hp, own and enemy tier-1 tower hp, distance to the enemy hero and its
+tower. 48 base games: all 9 losses are the second death of our hero, at 2-14% hp, 550-830 from the enemy SF (its
+long-raze circles) or with it in fog, far from both towers; our tower was at 59-96% in every one. No game was lost
+to the tower. Non-lost games show the same near-deaths (3-13% hp at 470-900 from the bot). `on:` (units whose
+attack_target_handle is us) was always 0: that field is not filled for these units, ignore it.
+
+**Flee rule** (`probe_targets.py flee=F`): under F hp walk to our fountain until over 80%. 48 games each:
+
+| arm | losses | deaths/game | last hits |
+|---|---|---|---|
+| base | 9 (19%) | 0.58 | 39.6 |
+| flee=0.35 | 2 (4%) | 0.21 | 42.0 |
+| flee=0.5 | 1 (2%) | 0.15 | 40.0 |
+
+Walking home removes most losses and costs no farm (dying cost more). This is the first intervention in the fight
+line that moved W/L; it is defence, not fighting. Next: distill flee=0.5 alone (it overrides 1-2 stretches a game,
+so far less than the duel teacher did) and probe the student unforced.

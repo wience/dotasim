@@ -10,12 +10,12 @@ Usage (WSL, 8 games per collect: the probe has no per-episode reset):
   python scripts/fight_distill.py train <checkpoint> <data.npz>[,<data2.npz>...] <out.pt> [steps]"""
 import asyncio
 import math
-import os
 import sys
 from pathlib import Path
 
-TEACHER = ["hunt=1", "duel=1", "margin=0.0", "chase=1", "dive=1", "hunt_r=1500", "save_mana=1", "lead=0.6", "safe=1",
-           "hunt_hp=0.4"]
+import os
+TEACHER = os.environ.get("TEACHER", "hunt=1 duel=1 margin=0.0 chase=1 dive=1 hunt_r=1500 save_mana=1 lead=0.6 safe=1 "
+                         "hunt_hp=0.4").split()   # TEACHER="flee=0.5": the walk-home rule alone (2026-12-02)
 if len(sys.argv) > 1 and sys.argv[1] == "collect":
     sys.argv += TEACHER   # probe_targets reads its mode flags from argv at import
 
@@ -115,7 +115,8 @@ def train(ck_path: Path, data: list[Path], out: Path, steps: int) -> None:
         return masked_log_probs(logits, d["tmask"][idx])
 
     for step in range(steps + 1):
-        bt = torch.cat([t_idx[torch.randint(len(t_idx), (96,))], c_idx[torch.randint(len(c_idx), (32,))]])
+        bt = (torch.cat([t_idx[torch.randint(len(t_idx), (96,))], c_idx[torch.randint(len(c_idx), (32,))]]) if len(c_idx)
+              else t_idx[torch.randint(len(t_idx), (128,))])   # a teacher without casts (flee)
         bo = o_idx[torch.randint(len(o_idx), (256,))]
         lp_t, lp_o = batch(bt), batch(bo)
         ty = d["l_type"][bt]

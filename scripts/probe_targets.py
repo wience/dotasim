@@ -39,6 +39,7 @@ RAZE = 'raze=1' in sys.argv   # ceiling: cast a ready raze whenever the enemy he
 DISCRETE = 'discrete=1' in sys.argv   # oracle predicts each attacker's next hits from its attack timer
 SF_POINT, SF_PROJ, SF_MOVE, SF_VAR = 0.5, 1200.0, 315.0, 3   # Shadow Fiend: attack point, projectile speed, move speed, damage variance
 LH = next((float(x.split('=')[1]) for x in sys.argv if x.startswith('lh=')), None)   # lead time in seconds
+FLEE = next((float(x.split('=')[1]) for x in sys.argv if x.startswith('flee=')), None)   # walk to the fountain under this hp
 CAP_S = 300.0
 GAMES = []   # one dict per env instance: final last hits / denies seen
 DEATHS = defaultdict(float)   # (enemy|ally creep, cause) -> count over all games
@@ -469,6 +470,22 @@ class Probe(NetPolicy):
                     S["forced_lh"] += 1
                     if STICKY:
                         self.fire = (u.handle, ws.game_time, me.last_attack_time)
+        if FLEE is not None:   # every loss read on 2026-12-02 was our hero razed down at 550-830 from the bot: walk home when low
+            for team, ws in obs.items():
+                me = ws.hero_of(team)
+                if me is None or not me.alive:
+                    self.fleeing = False
+                    continue
+                f = me.hp / max(me.hp_max, 1)
+                if f < FLEE and not getattr(self, "fleeing", False):
+                    self.fleeing = True
+                    S["flee_n"] += 1
+                elif f > 0.8:
+                    self.fleeing = False
+                if getattr(self, "fleeing", False):
+                    fx, fy = (-7000.0, -6500.0) if team == 2 else (7000.0, 6400.0)   # own fountain (heals)
+                    acts[team] = Action("move", fx, fy)
+                    S["flee_ticks"] += 1
         return acts
 
 
@@ -512,6 +529,8 @@ async def main(ck, games, difficulty, cap_s):
         f"{x.get('minf', 1):.2f}/{x.get('low_s', 0):.0f}/{x.get('lvl', 0)}/{x.get('rz', '')}/fd{x.get('fd', 0)}" for x in g)
     r["per_game_lh_k_d_t"] = " ".join(f"{x['lh']}/{x.get('k', 0)}/{x.get('d', 0)}/{x.get('t', 0)}" for x in g)
     r["results_winner_time"] = " ".join(f"{w}@{t}" for w, t in results)
+    if S["flee_n"]:
+        r["flee_per_game"], r["flee_s_per_game"] = S["flee_n"] / max(len(g), 1), S["flee_ticks"] * 0.167 / max(len(g), 1)
     r["per_game_end"] = " | ".join(f"t{x.get('t', 0)} d{x.get('d', 0)} {x.get('end', '')} low:{x.get('low', '-')}" for x in g)
     r["wins_team2"] = sum(1 for w, _ in results if w == 2)   # the controlled hero is Radiant (team 2) in this matchup
     r["losses"] = sum(1 for w, _ in results if w == 3)
