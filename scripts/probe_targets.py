@@ -40,6 +40,7 @@ DISCRETE = 'discrete=1' in sys.argv   # oracle predicts each attacker's next hit
 SF_POINT, SF_PROJ, SF_MOVE, SF_VAR = 0.5, 1200.0, 315.0, 3   # Shadow Fiend: attack point, projectile speed, move speed, damage variance
 LH = next((float(x.split('=')[1]) for x in sys.argv if x.startswith('lh=')), None)   # lead time in seconds
 FLEE = next((float(x.split('=')[1]) for x in sys.argv if x.startswith('flee=')), None)   # walk to the fountain under this hp
+FLEE_UP = float(next((x.split('=')[1] for x in sys.argv if x.startswith('flee_up=')), 0.8))   # ... until over this
 CAP_S = 300.0
 GAMES = []   # one dict per env instance: final last hits / denies seen
 DEATHS = defaultdict(float)   # (enemy|ally creep, cause) -> count over all games
@@ -237,6 +238,8 @@ class Probe(NetPolicy):
                     S["facing_err_90"] += abs((90 - me.facing - mv + 180) % 360 - 180)
             self.my_track = (me.x, me.y)
             self.last.update(lh=max(me.last_hits, 0), dn=max(me.denies, 0), k=me.kills, t=round(ws.dota_time))
+            if math.hypot(me.x - (-7000.0 if team == 2 else 7000.0), me.y - (-6500.0 if team == 2 else 6400.0)) < 3000:
+                S["home_ticks"] += 1   # in our base (walking home, healing, or idling there)
             # end-of-game snapshot (the ending death/tower never reaches the stream: the last tick before it is the evidence)
             tw = lambda tm: next((u for u in ws.units if u.kind == "tower" and u.team == tm and u.alive and "tower1_mid" in u.name), None)
             own_t, foe_t, foe = tw(team), tw(5 - team), ws.hero_of(5 - team)
@@ -480,7 +483,7 @@ class Probe(NetPolicy):
                 if f < FLEE and not getattr(self, "fleeing", False):
                     self.fleeing = True
                     S["flee_n"] += 1
-                elif f > 0.8:
+                elif f >= FLEE_UP:
                     self.fleeing = False
                 if getattr(self, "fleeing", False):
                     fx, fy = (-7000.0, -6500.0) if team == 2 else (7000.0, 6400.0)   # own fountain (heals)
@@ -531,6 +534,7 @@ async def main(ck, games, difficulty, cap_s):
     r["results_winner_time"] = " ".join(f"{w}@{t}" for w, t in results)
     if S["flee_n"]:
         r["flee_per_game"], r["flee_s_per_game"] = S["flee_n"] / max(len(g), 1), S["flee_ticks"] * 0.167 / max(len(g), 1)
+    r["home_s_per_game"] = S["home_ticks"] * 0.167 / max(len(g), 1)
     r["per_game_end"] = " | ".join(f"t{x.get('t', 0)} d{x.get('d', 0)} {x.get('end', '')} low:{x.get('low', '-')}" for x in g)
     r["wins_team2"] = sum(1 for w, _ in results if w == 2)   # the controlled hero is Radiant (team 2) in this matchup
     r["losses"] = sum(1 for w, _ in results if w == 3)

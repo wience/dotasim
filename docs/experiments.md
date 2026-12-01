@@ -1245,3 +1245,16 @@ home and barely came back (4, 9, 16, 20 last hits, no deaths): the teacher's hys
 over 80%) is hidden state, so between 50% and 80% the labels look contradictory. Next: 20 PPO iterations from the
 student (runs/flee_pilot, cap 600 vs unfair): fleeing has value under the existing reward (a loss is -1 and ends
 the farm), casts never did, so PPO may keep it and fix the stay-home games.
+
+**Flee pilot** (runs/flee_pilot: 20 PPO iterations from the flee student, cap 600 vs unfair, default reward):
+training games lost 12 of 160 (duel pilot: ~35%), both evals vs unfair 12/12 draws. Probe, 48 games: 3 losses (6%),
+deaths 0.23/game, last hits 35.4 (worst game 18; the student's 4- and 9-last-hit games are gone). PPO kept the
+fleeing but did not win back the farm. By the reward's own accounting that is expected: a loss is -1, about 7 last
+hits, so 15 fewer losses per 100 games is worth ~1 last hit a game.
+
+| | losses / 48 | deaths/game | last hits |
+|---|---|---|---|
+| base st2_deny2 | 9 | 0.58 | 39.6 |
+| flee rule 0.5 | 1 | 0.15 | 40.0 |
+| flee student | 1 | 0.21 | 34.8 |
+| flee student + 20 PPO | 3 | 0.23 | 35.4 |
