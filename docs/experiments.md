@@ -1237,3 +1237,11 @@ attack_target_handle is us) was always 0: that field is not filled for these uni
 Walking home removes most losses and costs no farm (dying cost more). This is the first intervention in the fight
 line that moved W/L; it is defence, not fighting. Next: distill flee=0.5 alone (it overrides 1-2 stretches a game,
 so far less than the duel teacher did) and probe the student unforced.
+
+**Flee distill** (`scripts/run_flee_distill.sh`, TEACHER="flee=0.5" for fight_distill.py): 16 games over st2_deny2,
+3,991 taught decisions (all moves home), 1000 steps, p(move) on them 0.995, KL elsewhere 0.01. Student unforced,
+48 games: 1 loss (2%), deaths 0.21/game, last hits 34.8 (base 39.6). The cost sits in a few games where it went
+home and barely came back (4, 9, 16, 20 last hits, no deaths): the teacher's hysteresis (flee under 50%, return
+over 80%) is hidden state, so between 50% and 80% the labels look contradictory. Next: 20 PPO iterations from the
+student (runs/flee_pilot, cap 600 vs unfair): fleeing has value under the existing reward (a loss is -1 and ends
+the farm), casts never did, so PPO may keep it and fix the stay-home games.
